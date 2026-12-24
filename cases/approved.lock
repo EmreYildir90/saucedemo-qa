@@ -1,0 +1,11 @@
+{
+  "cases/login.json SD-LOGIN-01": "1163bc6a8b469b7c",
+  "cases/login.json SD-LOGIN-02": "6a559b0809ef6c1a",
+  "cases/login.json SD-LOGIN-03": "b0922c5ae73aaf32",
+  "cases/login.json SD-LOGIN-04": "a585a4253260970c",
+  "cases/login.json SD-LOGIN-05": "12e05dd1b43a5613",
+  "cases/login.json SD-LOGIN-06": "ef9126030b06a1df",
+  "cases/login.json SD-LOGIN-07": "095b4ec6198fbbca",
+  "cases/login.json SD-LOGIN-08": "f6111054bc96cda6",
+  "tests/login.spec.ts": "d1239a7b5b5f9a49"
+}
