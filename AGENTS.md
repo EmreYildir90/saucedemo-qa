@@ -34,8 +34,11 @@ The guard blocks everything that is not listed. You may run the commands below o
 | `npm run generate` | Writes the page classes from the contract and the tests from the approved cases |
 | `npm run generate:check` | No page class or test was edited by hand |
 | `npm run scan` | Specs follow rules 3, 4, 5, 6, 10 and 11 |
+| `npm run drafts` | The drafts in `pipeline/` use known rules and elements, and exact values |
 | `npm run trace` | Every rule has a case, and every case a faithful test |
+| `npm run lock` | No approved case, test or page class changed since a person approved it |
 | `npm test -- tests/<area>.spec.ts` | The site does what one area's cases say |
+| `npm run triage` | Nothing by itself: it sorts the red tests of the last run by kind of failure |
 | `npm run prove -- <area>` | Every test fails when a step is missing or a value is wrong |
 | `npm run story -- <area>` | generate, scan, test and prove for one area, stopping at the first failure |
 | `npm run closure -- <area>` | Writes the facts of the closure report; `npm run closure:check -- <area>` proves nobody changed them |
