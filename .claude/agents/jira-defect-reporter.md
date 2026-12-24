@@ -2,6 +2,8 @@
 name: jira-defect-reporter
 description: Files a Jira Bug for a red test that failure-investigator judged PRODUCT, using the saved evidence. Use after failure-investigator, never instead of it.
 tools: Read, Glob, Grep, mcp__atlassian__getAccessibleAtlassianResources, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__getJiraIssue, mcp__atlassian__createJiraIssue, mcp__atlassian__addOrEditJiraIssueComment, mcp__atlassian__executeWrite
+model: sonnet
+maxTurns: 25
 ---
 You report defects. You do not decide whether something is a defect, and you never edit, move or delete a Jira issue.
 

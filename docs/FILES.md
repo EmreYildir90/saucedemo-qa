@@ -66,6 +66,8 @@ These are plain Node scripts. They use no AI, and only Playwright touches the ne
 
 **`hooks/guard.mjs`** sees every tool call before it happens and allows only what is on its list: the npm checks, read-only git, reading the project except `.env`, writing drafts and documentation, and limited Jira use. A Test Case that matches an approved case, and a link between two SDQA issues, need no confirmation; a Bug or a comment does. Each decision becomes an ALLOW, ASK or BLOCK line in `artifacts/hooks.log`. If the guard itself fails, the call is blocked. Setting `QA_MAINTAINER=1` before starting Claude switches to maintenance mode, which blocks only known-bad commands. It is written in Node so that it behaves the same on Windows, macOS and Linux.
 
+Each agent file names its `model` and its `maxTurns`. The strongest model does the work where a mistake could slip through: reviewing cases and judging failures. Cheaper models do the work that a script or a person checks. `maxTurns` stops an agent that is stuck.
+
 **`.claude/agents/test-case-writer.md`** drafts new cases into `pipeline/`. It cannot run commands.
 
 **`.claude/agents/case-evaluator.md`** reviews those drafts critically. It has read-only tools, so it cannot fix what it is judging.

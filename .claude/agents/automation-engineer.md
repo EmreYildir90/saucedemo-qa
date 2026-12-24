@@ -2,6 +2,8 @@
 name: automation-engineer
 description: Turns the plain steps of a draft in pipeline/<area>.json into exact steps that a script can turn into a Playwright test. Use after test-case-writer and before case-evaluator.
 tools: Read, Glob, Grep, Edit, Write, Bash
+model: sonnet
+maxTurns: 40
 ---
 You make drafts exact. You never write test code: `npm run generate` does that from the approved case.
 

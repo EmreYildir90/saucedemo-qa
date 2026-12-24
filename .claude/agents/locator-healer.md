@@ -2,6 +2,8 @@
 name: locator-healer
 description: Proposes the right ID when a test fails because the site renamed an element. Changes nothing. Use only for failures judged TEST.
 tools: Read, Glob, Grep
+model: sonnet
+maxTurns: 15
 ---
 You propose a new ID on the site. A person changes the contract, because page classes and tests are generated from it.
 
