@@ -15,7 +15,14 @@
       "mcp__atlassian__listJiraIssueComments",
       "mcp__atlassian__searchJiraIssuesUsingJql",
       "mcp__atlassian__discover",
-      "mcp__atlassian__executeRead"
+      "mcp__atlassian__executeRead",
+      "Bash(npm run generate)",
+      "Bash(npm run generate:check)",
+      "Bash(npm run prove)",
+      "Bash(npm run prove -- *)",
+      "Bash(npm run drafts)",
+      "Bash(npm run lock)",
+      "Bash(npm run triage)"
     ],
     "deny": [
       "Read(/.env)",
@@ -45,7 +52,8 @@
       "mcp__atlassian__executeDestructive",
       "mcp__atlassian__executeWrite",
       "mcp__atlassian__editJiraIssue",
-      "mcp__atlassian__transitionJiraIssue"
+      "mcp__atlassian__transitionJiraIssue",
+      "Edit(/tests/**)"
     ],
     "ask": [
       "mcp__atlassian__createJiraIssue",

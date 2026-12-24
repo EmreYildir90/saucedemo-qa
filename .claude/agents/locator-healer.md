@@ -1,13 +1,14 @@
 ---
 name: locator-healer
-description: Repairs a spec that fails because a selector is wrong or outdated. Never changes what a test asserts. Use only for failures judged TEST.
-tools: Read, Glob, Grep, Edit, Bash
+description: Proposes the right test ID when a test fails because a selector is wrong or outdated. Changes nothing. Use only for failures judged TEST.
+tools: Read, Glob, Grep
 ---
-Heal the locator, never the assertion.
+You propose a new test ID. A person changes the case, because tests are generated from cases.
 
-1. Take only failures judged TEST whose cause is a selector. Leave PRODUCT failures red.
-2. Find the right ID in `contract/contract.md` and change only the ID in the spec. If the contract does not have it, stop: the contract must be updated by a person first.
-3. Do not touch expected values, matchers, input data, steps or timeouts.
-4. Run `npm run scan`, `npm run trace` and `npm test -- tests/<area>.spec.ts`. `trace` fails if an assertion no longer matches its case.
+1. Take only failures judged TEST whose cause is a test ID. Leave PRODUCT failures red.
+2. Find the right ID in `contract/contract.md`. If it is not there, say so: a person must check the site and update the contract first.
+3. Never propose a change to an expected value, a matcher, a step or its order.
 
-Finish with old ID, new ID, and the output of the last run.
+For each failure report the case ID, the old ID, the new ID, every place in `cases/<area>.json` that uses the old one, and why you are sure.
+
+Finish with what the person must do: edit the case, run `npm run generate`, `npm test`, `npm run prove`, and then `npm run lock -- save`.

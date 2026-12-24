@@ -34,8 +34,8 @@ function put(root, file, text) {
 }
 
 const draft = (over) => JSON.stringify([{
-  id: 'SD-CART-90', area: 'cart', rule: 'CART-1', title: 'A new draft', given: ['signed in'], steps: ['Add one product'],
-  expected: [{ testId: 'shopping-cart-badge', assert: 'toHaveText', value: '1' }], testIds: ['shopping-cart-badge'], ...over,
+  id: 'SD-CART-90', area: 'cart', rule: 'CART-1', title: 'A new draft', given: ['signed in'], start: 'shopper', steps: [{ do: 'click', testId: 'add-to-cart-sauce-labs-backpack' }],
+  expected: [{ testId: 'shopping-cart-badge', assert: 'toHaveText', value: '1' }], testIds: ['add-to-cart-sauce-labs-backpack', 'shopping-cart-badge'], ...over,
 }]);
 
 test('drafts accepts a good draft and names what is wrong with a bad one', async () => {

@@ -1,31 +1,22 @@
 #!/usr/bin/env node
 /**
- * Draft checker. Run: node scripts/drafts.mjs
+ * Draft checker. Run: npm run drafts
  * Checks every pipeline/<area>.json before a person reviews it. It finds mistakes of form; whether a
  * case really tests its rule is still for case-evaluator and the person to judge.
  */
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { caseFiles, contractIds, finish, prdRules, projectRoot, read } from './lib/sources.mjs';
+import { caseProblems } from './lib/steps.mjs';
 
 const root = projectRoot();
 const problems = [];
 const rules = prdRules(root);
 const contract = contractIds(root);
 
-/** What each matcher may compare against. A matcher that is not listed here is rejected. */
-const isText = (v) => typeof v === 'string' && v.trim() !== '';
-const MATCHERS = new Map([
-  ['toBeVisible', (v) => v === null],
-  ['toHaveCount', (v) => Number.isInteger(v) && v >= 0],
-  ['toHaveText', (v) => isText(v) || (Array.isArray(v) && v.length > 0 && v.every(isText))],
-  ['toHaveURL', isText],
-  ['toHaveValue', (v) => typeof v === 'string'],
-]);
-
 const list = (v) => (Array.isArray(v) ? v : []);
 const titleKey = (c) => String(c.title ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const bodyKey = (c) => JSON.stringify([c.given, c.steps, c.expected]);
+const bodyKey = (c) => JSON.stringify([c.start, c.steps, c.expected]);
 
 const ids = new Map();
 const titles = new Map();
@@ -69,17 +60,10 @@ for (const f of files) {
     if (!titleKey(c)) bad('has no title');
     for (const key of ['given', 'steps', 'expected', 'testIds']) if (!list(c[key]).length) bad(`"${key}" must be a non-empty list`);
     for (const id of list(c.testIds)) if (!contract.has(id)) bad(`test ID "${id}" is not in the contract`);
-
-    for (const e of list(c.expected)) {
-      const allowed = MATCHERS.get(e?.assert);
-      if (!allowed) {
-        bad(`"${e?.assert}" is not an accepted matcher; use one of ${[...MATCHERS.keys()].join(', ')}`);
-        continue;
-      }
-      if (!allowed(e.value)) bad(`${e.assert} cannot compare with ${JSON.stringify(e.value)}`);
-      if (e.assert !== 'toHaveURL' && !e.testId) bad(`${e.assert} needs a testId`);
-      if (e.testId && !list(c.testIds).includes(e.testId)) bad(`expects "${e.testId}" but does not list it in testIds`);
-    }
+    caseProblems(c, contract).forEach(bad);
+    const used = new Set([...list(c.steps), ...list(c.expected)].map((s) => s?.testId).filter(Boolean));
+    for (const id of used) if (!list(c.testIds).includes(id)) bad(`uses "${id}" but does not list it in testIds`);
+    for (const id of list(c.testIds)) if (!used.has(id)) bad(`lists "${id}" in testIds but never uses it`);
     if (list(c.expected).length && list(c.expected).every((e) => (e?.value ?? null) === null)) bad('expects no exact value, only that something is visible');
 
     if (ids.has(c.id)) bad(`id is already used by ${ids.get(c.id)}`);

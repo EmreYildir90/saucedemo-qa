@@ -12,7 +12,7 @@ import { join, relative, resolve } from 'node:path';
 const root = resolve(process.env.CLAUDE_PROJECT_DIR ?? join(import.meta.dirname, '..'));
 
 /** Ground truth and checkers. People change these; agents read them. */
-const PROTECTED = ['PRD.md', 'AGENTS.md', 'CLAUDE.md', 'contract/', 'cases/', 'fixtures.ts', 'scripts/', 'hooks/', '.claude/', '.github/',
+const PROTECTED = ['PRD.md', 'AGENTS.md', 'CLAUDE.md', 'contract/', 'cases/', 'tests/', 'fixtures.ts', 'scripts/', 'hooks/', '.claude/', '.github/',
   'package.json', 'package-lock.json', 'playwright.config.ts', 'eslint.config.js', 'tsconfig.json', '.env.example', 'artifacts/hooks.log'];
 
 const START = String.raw`(?:^|[;&|(\n]|\s)`;
@@ -21,6 +21,7 @@ const FORBIDDEN = [
   [/\bfind\b.*\s-delete\b/i, 'deletes files'],
   [/\bgit\s+(?:clean|reset\s+--hard|restore|checkout\s+(?:--\s|\.))/i, 'discards work'],
   [/\bgit\s+push\b/i, 'publishes code'],
+  [/\b(?:npm\s+(?:run\s+(?:--silent\s+)?)?(?:test|t)|playwright\s+test)\b[^;&|]*\s--?(?:grep|g|retries|repeat-each|config|c|last-failed|only-changed|pass-with-no-tests|max-failures|x|shard|project|timeout)/i, 'filters or changes the test run'],
   [new RegExp(`${START}(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)(?:\\.exe)?\\s`, 'i'), 'makes a network call'],
   [new RegExp(`${START}(?:printenv|env|export\\s+-p)(?:\\s|$)`, 'i'), 'prints the environment'],
   [/\benv:(?:\*|\\|\s|$)/i, 'prints the environment'],
