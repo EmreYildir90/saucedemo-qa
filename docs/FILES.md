@@ -7,31 +7,15 @@ People edit these. Agents may only read them.
 
 **`contract/contract.md`** lists every `data-test` attribute found on the site, page by page. Specs may select nothing else. This keeps tests independent of styling and wording, and stops an agent from inventing a selector that looks plausible.
 
-**`cases/login.json`** holds 12 cases for AUTH-1 to AUTH-8: valid login, missing fields, wrong credentials, the locked-out user, access without a session, logout, and closing an error.
-
-**`cases/inventory.json`** holds 6 cases for INV-1 to INV-3: the product list with prices, the detail page, and the add and remove buttons.
-
-**`cases/sorting.json`** holds 6 cases for SORT-1 to SORT-5: the default order, the four sort options, and the label showing the current one.
-
-**`cases/cart.json`** holds 7 cases for CART-1 to CART-5: the badge, the cart contents, removing products, going back to shopping, and reloading.
-
-**`cases/checkout.json`** holds 11 cases for CHK-1 to CHK-7: required fields, item total, tax, total, finishing an order, and cancelling.
+**`cases/<area>.json`** holds the approved cases of one area. Each cites one rule and lists exact steps and expected values. `npm run review` moves approved drafts here.
 
 ## Tests
 
 **`fixtures.ts`** is the only module a spec may import. It signs in, navigates, opens the side menu and reads the logins from the environment. Keeping this in one place means that a change to the login page needs one fix, and that no spec ever contains a password.
 
-**`tests/smoke/smoke.spec.ts`** has two fast tests that show whether the site is up. It is also the example to copy for house style. Its tests have `SMOKE-` IDs and need no case.
+**`tests/<area>.spec.ts`** is generated from `cases/<area>.json`, one test per case. Nobody edits it by hand; `npm run generate:check` fails if somebody does.
 
-**`tests/login.spec.ts`** automates `cases/login.json`, one test per case.
-
-**`tests/inventory.spec.ts`** automates `cases/inventory.json`, one test per case.
-
-**`tests/sorting.spec.ts`** automates `cases/sorting.json`, one test per case.
-
-**`tests/cart.spec.ts`** automates `cases/cart.json`, one test per case.
-
-**`tests/checkout.spec.ts`** automates `cases/checkout.json`, one test per case. Two small helpers walk through the checkout pages so that each test shows only what it is about.
+**`tests/smoke/`** is the one place for hand-written tests: a few fast ones that show whether the site is up. They have `SMOKE-` IDs and need no case.
 
 ## Checks
 These are plain Node scripts. They use no AI, and only Playwright touches the network.
@@ -41,6 +25,12 @@ These are plain Node scripts. They use no AI, and only Playwright touches the ne
 **`scripts/scan.mjs`** reads the specs without running them. It rejects fixed waits, selectors outside the contract, skipped or focused tests, tests that cite no rule, foreign imports, and passwords written into any file.
 
 **`scripts/trace.mjs`** connects rules, cases and tests. It fails if a link is missing, or if a test no longer uses the selectors, matchers and values its case demands. That comparison is what stops a red test from being quietly weakened. It also writes the coverage table.
+
+**`scripts/generate.mjs`** (`npm run generate`) writes the tests from the approved cases. The same case always gives the same test, so an agent has no test code to weaken. `npm run generate:check` compares the files with what the cases would give.
+
+**`scripts/prove.mjs`** (`npm run prove -- <area>`) shows that each test can fail. It runs every test again without each step and with each expected value wrong, and expects red every time. **`scripts/prove.config.ts`** is its Playwright configuration.
+
+**`scripts/lib/steps.mjs`** defines the few steps a case may use and the code each one becomes.
 
 **`scripts/drafts.mjs`** (`npm run drafts`) checks the drafts in `pipeline/` before a person reviews them: the rule and test IDs exist, the expected values are exact, and nothing repeats an ID, a title or another case's content. It cannot tell whether a case really tests its rule.
 
@@ -60,6 +50,8 @@ These are plain Node scripts. They use no AI, and only Playwright touches the ne
 
 **`scripts/test/checks.test.mjs`** tests the checkers. It plants one violation at a time in a temporary project built from the frozen files in `scripts/test/sample/`, and expects the right check to fail. Without it, a checker that had stopped working would look like a clean project.
 
+**`scripts/test/generate.test.mjs`** and **`scripts/test/guard.test.mjs`** do the same for the generator, the guard and the referee.
+
 ## Agents
 
 **`AGENTS.md`** is the rulebook for every agent: twelve iron rules, the commands that prove work is done, and where drafts go.
@@ -68,17 +60,17 @@ These are plain Node scripts. They use no AI, and only Playwright touches the ne
 
 **`.claude/settings.json`** lists the commands agents may run without asking and the files they may not edit, and registers the guard hook.
 
-**`hooks/guard.mjs`** sees every shell command and file access before it happens. It blocks deletions, pushes, network tools, printing the environment, reading `.env`, and edits to ground truth or checkers. Each decision becomes an ALLOW or BLOCK line in `artifacts/hooks.log`. It is written in Node so that it behaves the same on Windows, macOS and Linux.
+**`hooks/guard.mjs`** sees every tool call before it happens and allows only what is on its list: the npm checks, read-only git, reading the project except `.env`, writing drafts and documentation, and limited Jira use. Each decision becomes an ALLOW or BLOCK line in `artifacts/hooks.log`. Setting `QA_MAINTAINER=1` before starting Claude switches to maintenance mode, which blocks only known-bad commands. It is written in Node so that it behaves the same on Windows, macOS and Linux.
 
 **`.claude/agents/test-case-writer.md`** drafts new cases into `pipeline/`. It cannot run commands.
 
 **`.claude/agents/case-evaluator.md`** reviews those drafts critically. It has read-only tools, so it cannot fix what it is judging.
 
-**`.claude/agents/automation-engineer.md`** turns approved cases into specs and proves them with the checks.
+**`.claude/agents/automation-engineer.md`** turns the plain steps of a draft into exact ones. It writes no test code.
 
 **`.claude/agents/failure-investigator.md`** decides whether a red test is a product defect or a test bug. It is read-only, so it cannot alter the evidence.
 
-**`.claude/agents/locator-healer.md`** repairs outdated selectors and nothing else.
+**`.claude/agents/locator-healer.md`** proposes the right test ID when one is outdated. It is read-only.
 
 **`pipeline/.gitkeep`** keeps the drafts folder in git while it is empty. Drafts wait there until a person moves them into `cases/`.
 
@@ -97,6 +89,8 @@ These are plain Node scripts. They use no AI, and only Playwright touches the ne
 **`.gitignore`** keeps `.env`, installed packages and test output out of git.
 
 **`.github/workflows/checks.yml`** runs `npm run check` on every pull request and on every push to `main`, and uploads the evidence if it fails.
+
+**`.github/workflows/referee.yml`** runs `scripts/referee.mjs` from `main` on every pull request, so the pull request cannot change its own judge. **`scripts/referee.mjs`** fails when anything other than drafts and documentation changed, until a person adds the label `referee-approved`.
 
 **`README.md`** covers setup and commands. **`docs/FILES.md`** is this file.
 

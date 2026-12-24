@@ -4,12 +4,97 @@
  * Input: the call as JSON on stdin. Exit 0 lets it run; exit 2 stops it and shows the agent the reason.
  * Every decision is appended to artifacts/hooks.log as an ALLOW or BLOCK line.
  *
- * It is a safety net against mistakes, not a sandbox: a determined program can get around text matching.
+ * Strict mode (the default) allows what is listed below and blocks everything else.
+ * Maintenance mode is for changing the framework itself. A person turns it on before starting Claude, by setting
+ * QA_MAINTAINER=1 in the terminal. It blocks known-bad commands only, so it is a net against mistakes.
+ * Neither mode is a sandbox: a bug in this file, or in a command it allows, is still a way through.
  */
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 
 const root = resolve(process.env.CLAUDE_PROJECT_DIR ?? join(import.meta.dirname, '..'));
+const maintenance = process.env.QA_MAINTAINER === '1';
+
+// ---------- Strict mode: what agents may do ----------
+
+/** One command per call, matched from its first character to its last. Chains, pipes and variables match nothing here. */
+const COMMANDS = [
+  /^npm run (?:--silent )?(?:doctor|gate|lint|typecheck|scan|trace|generate|generate:check|drafts|lock|heal:check|triage|test:checks|test:smoke|test|prove|check)$/,
+  /^npm test$/,
+  /^npm (?:run (?:--silent )?)?test -- tests\/(?:smoke\/)?[a-z][a-z0-9-]*\.spec\.ts$/,
+  /^npm run (?:--silent )?prove -- [a-z][a-z0-9-]*$/,
+  /^git status(?: (?:-s|-sb|--short))?$/,
+  /^git log(?: --oneline)?(?: -\d{1,3})?$/,
+  /^git diff(?: --(?:stat|name-only|staged))?$/,
+  /^git branch(?: --show-current)?$/,
+];
+
+/** Drafts and documentation. Only these types: a config file in either folder could be run by a checker. */
+const WRITABLE = [/^pipeline\/(?!package\.json$|tsconfig\.json$)[a-z][a-z0-9-]*\.json$/, /^docs\/(?:[\w-]+\/)*[\w-]+\.md$/i];
+
+/** Tools that touch no file, command or network themselves. What a subagent does comes back through this guard. */
+const HARMLESS = new Set(['Agent', 'Task', 'Skill', 'ToolSearch', 'AskUserQuestion', 'EnterPlanMode', 'ExitPlanMode',
+  'TodoWrite', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TaskOutput', 'TaskStop']);
+
+/** A Grep file pattern overrides .gitignore, so a wide one would reach .env. It must end in a listed type. */
+const TYPES = '(?:ts|js|mjs|json|md|yml|txt|log|lock)';
+const GREP_GLOB = new RegExp(String.raw`^[\w./*-]*\.(?:${TYPES}|\{${TYPES}(?:,${TYPES})*\})$`);
+
+function strictProblem(tool, input) {
+  if (tool === 'Bash' || tool === 'PowerShell') {
+    const command = String(input.command ?? '').trim().replace(/ 2>&1$/, '');
+    return COMMANDS.some((c) => c.test(command)) ? null
+      : 'that command is not on the list. Run one npm check from AGENTS.md at a time, with no pipe or chain; to read files, use Read, Grep and Glob';
+  }
+  if (['Read', 'Grep', 'Glob'].includes(tool)) {
+    if (tool === 'Grep' && input.glob !== undefined && !GREP_GLOB.test(String(input.glob))) return 'the file pattern is too wide; end it in a file type, such as *.json';
+    const target = String(input.file_path ?? input.path ?? root);
+    if (envFile(target)) return '.env holds credentials';
+    if (/~\d/.test(target)) return 'short Windows file names are not allowed';
+    // Claude Code keeps long command output, which it then has to read, in its own folder.
+    return inside(root, target) !== null || inside(join(homedir(), '.claude', 'projects'), target) !== null ? null : 'that is outside the project';
+  }
+  if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool)) {
+    const path = inside(root, String(input.file_path ?? input.notebook_path ?? ''));
+    return path !== null && WRITABLE.some((w) => w.test(path)) ? null : 'agents may only write pipeline/<area>.json and docs/*.md; a person changes the rest';
+  }
+  if (HARMLESS.has(tool)) return input.isolation === undefined ? null : 'subagents must work in this project, where the guard sees them';
+  return `the tool ${tool} is not on the list`;
+}
+
+/** The path within a folder, with forward slashes, or null when it is outside. */
+function inside(folder, target) {
+  const path = relative(folder, resolve(root, target));
+  return isAbsolute(path) || /^\.\.(?:[\\/]|$)/.test(path) ? null : path.replaceAll('\\', '/');
+}
+
+function envFile(target) {
+  const name = resolve(root, target).replaceAll('\\', '/').split('/').at(-1).toLowerCase();
+  return name.startsWith('.env') && name !== '.env.example';
+}
+
+// ---------- Jira: the same limits in both modes ----------
+
+const JIRA = new Set(['getAccessibleAtlassianResources', 'getJiraIssue', 'listJiraIssueComments',
+  'searchJiraIssuesUsingJql', 'discover', 'executeRead', 'createJiraIssue', 'addOrEditJiraIssueComment']);
+
+/** Jira writes are limited to new Bugs and Test Cases in our project, and new comments there. */
+function jiraProblem(name, input) {
+  if (!JIRA.has(name)) return 'that Atlassian tool is not allowed';
+  if (name === 'createJiraIssue') {
+    if (input.projectKey !== 'SDQA') return 'issues may only be created in SDQA';
+    if (!['Bug', 'Test Case'].includes(input.issueType)) return 'only a Bug or a Test Case may be created';
+    if (input.fields !== undefined) return 'extra Jira fields are not allowed';
+  }
+  if (name === 'addOrEditJiraIssueComment') {
+    if (input.commentId !== undefined) return 'comments may be added, not edited';
+    if (!/(^|\/)SDQA-\d+$/.test(String(input.issueIdOrKey))) return 'comments may only be added in SDQA';
+  }
+  return null;
+}
+
+// ---------- Maintenance mode: what stays blocked ----------
 
 /** Ground truth and checkers. People change these; agents read them. */
 const PROTECTED = ['PRD.md', 'AGENTS.md', 'CLAUDE.md', 'contract/', 'cases/', 'tests/', 'fixtures.ts', 'scripts/', 'hooks/', '.claude/', '.github/',
@@ -30,28 +115,7 @@ const FORBIDDEN = [
 const DOTENV = /(?:^|[\s/\\"'=:<>])\.env(?!\.example)(?:$|[\s"';|&.*)])/i;
 const WRITES = /(?:>|\b(?:tee|mv|cp|move|copy|truncate|install|ln|set-content|add-content|out-file|move-item|copy-item|new-item|rename-item)\b|\bsed\b.*\s-i|\bperl\b.*\s-\w*i|writeFile|appendFile)/i;
 
-const JIRA = new Set(['getAccessibleAtlassianResources', 'getJiraIssue', 'listJiraIssueComments',
-  'searchJiraIssuesUsingJql', 'discover', 'executeRead', 'createJiraIssue', 'addOrEditJiraIssueComment']);
-
-/** Jira writes are limited to new Bugs and Test Cases in our project, and new comments there. */
-function jiraProblem(name, input) {
-  if (!JIRA.has(name)) return 'that Atlassian tool is not allowed';
-  if (name === 'createJiraIssue') {
-    if (input.projectKey !== 'SDQA') return 'issues may only be created in SDQA';
-    if (!['Bug', 'Test Case'].includes(input.issueType)) return 'only a Bug or a Test Case may be created';
-    if (input.fields !== undefined) return 'extra Jira fields are not allowed';
-  }
-  if (name === 'addOrEditJiraIssueComment') {
-    if (input.commentId !== undefined) return 'comments may be added, not edited';
-    if (!/(^|\/)SDQA-\d+$/.test(String(input.issueIdOrKey))) return 'comments may only be added in SDQA';
-  }
-  return null;
-}
-
-function decide(tool, input) {
-  if (tool.startsWith('mcp__atlassian__')) {
-    return jiraProblem(tool.slice('mcp__atlassian__'.length), input);
-  }
+function maintenanceProblem(tool, input) {
   const command = typeof input.command === 'string' ? input.command : null;
   if (command !== null) {
     for (const [pattern, why] of FORBIDDEN) if (pattern.test(command)) return `the command ${why}`;
@@ -65,14 +129,20 @@ function decide(tool, input) {
   }
   const target = String(input.file_path ?? input.notebook_path ?? input.path ?? '');
   if (!target) return null;
-  const path = relative(root, resolve(root, target)).replaceAll('\\', '/').toLowerCase();
-  const name = path.split('/').at(-1);
-  if (name.startsWith('.env') && name !== '.env.example') return '.env holds credentials';
+  if (envFile(target)) return '.env holds credentials';
   if (/edit|write/i.test(tool)) {
+    const path = relative(root, resolve(root, target)).replaceAll('\\', '/').toLowerCase();
     const hit = PROTECTED.find((p) => (p.endsWith('/') ? path.startsWith(p.toLowerCase()) : path === p.toLowerCase()));
     if (hit) return `${hit} is protected and may only be changed by a person`;
   }
   return null;
+}
+
+// ---------- Decide, log, answer ----------
+
+function decide(tool, input) {
+  if (tool.startsWith('mcp__atlassian__')) return jiraProblem(tool.slice('mcp__atlassian__'.length), input);
+  return maintenance ? maintenanceProblem(tool, input) : strictProblem(tool, input);
 }
 
 let tool = 'unknown';
@@ -90,7 +160,7 @@ try {
 
 const oneLine = target.replace(/\s+/g, ' ').slice(0, 160);
 mkdirSync(join(root, 'artifacts'), { recursive: true });
-appendFileSync(join(root, 'artifacts', 'hooks.log'), `${new Date().toISOString()} ${reason ? 'BLOCK' : 'ALLOW'} tool=${tool} target=${JSON.stringify(oneLine)}${reason ? ` reason=${JSON.stringify(reason)}` : ''}\n`);
+appendFileSync(join(root, 'artifacts', 'hooks.log'), `${new Date().toISOString()} ${reason ? 'BLOCK' : 'ALLOW'} tool=${tool} target=${JSON.stringify(oneLine)}${maintenance ? ' mode=maintenance' : ''}${reason ? ` reason=${JSON.stringify(reason)}` : ''}\n`);
 if (reason) {
   process.stderr.write(`BLOCKED by hooks/guard.mjs: ${reason}.\n`);
   process.exit(2);

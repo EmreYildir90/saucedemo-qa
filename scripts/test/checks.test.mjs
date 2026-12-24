@@ -124,7 +124,7 @@ test('doctor fails, with the fix, when the project is not set up', async () => {
 });
 
 test('guard limits the Atlassian tools', async () => {
-  const env = { ...process.env, CLAUDE_PROJECT_DIR: tempDir() };
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: tempDir(), QA_MAINTAINER: '' };
   const bug = { projectKey: 'SDQA', issueType: 'Bug', summary: 'x' };
   for (const [code, name, input = {}] of [
     [0, 'getJiraIssue'],
@@ -161,10 +161,10 @@ test('lock rejects a test that changed after approval', async () => {
 
 test('guard decides, explains and logs', async (t) => {
   const root = tempDir();
-  const guard = (tool_name, tool_input) => node(['hooks/guard.mjs'], { input: JSON.stringify({ tool_name, tool_input }), env: { ...process.env, CLAUDE_PROJECT_DIR: root } });
+  const guard = (tool_name, tool_input) => node(['hooks/guard.mjs'], { input: JSON.stringify({ tool_name, tool_input }), env: { ...process.env, CLAUDE_PROJECT_DIR: root, QA_MAINTAINER: '' } });
   const cases = [
     [0, 'Bash', { command: 'npm run check 2>&1' }],
-    [0, 'Bash', { command: 'cat PRD.md > /dev/null' }],
+    [2, 'Bash', { command: 'cat PRD.md > /dev/null' }],
     [0, 'Read', { file_path: 'cases/login.json' }],
     [0, 'Read', { file_path: '.env.example' }],
     [0, 'Edit', { file_path: join(root, 'pipeline', 'login.json') }],

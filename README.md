@@ -54,6 +54,10 @@ If you need a selector the contract does not have, find its `data-test` attribut
 Run `npm run report` and open the trace. If the test followed its case and the site showed something else, the site changed or has a defect: keep the test red and report it. Change a test only when the test itself is wrong.
 
 ## Working with agents
-`AGENTS.md` holds the rules, and Claude Code loads it through `CLAUDE.md`. `.claude/settings.json` limits what agents may do. `hooks/guard.mjs` checks every shell command and file access before it runs and records the decision in `artifacts/hooks.log`. The hook prevents mistakes; it is not a security sandbox.
+`AGENTS.md` holds the rules, and Claude Code loads it through `CLAUDE.md`. `.claude/settings.json` limits what agents may do. `hooks/guard.mjs` sees every tool call before it runs, allows only what is on its list, and records the decision in `artifacts/hooks.log`. It is not a sandbox: a container without your logins would be.
+
+To change the framework itself with Claude's help, start Claude in maintenance mode, which blocks only known-bad commands: `$env:QA_MAINTAINER = "1"; claude`. Close that terminal afterwards.
+
+On GitHub, the `referee` check stays red when a pull request changes anything other than drafts and documentation, until a person reads the change and adds the label `referee-approved`. After a later push, remove the label and add it again.
 
 Every file is explained in [docs/FILES.md](docs/FILES.md).

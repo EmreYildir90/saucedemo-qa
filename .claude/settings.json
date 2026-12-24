@@ -63,7 +63,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|PowerShell|Read|Grep|Edit|Write|NotebookEdit|mcp__atlassian__.*",
+        "matcher": "*",
         "hooks": [
           {
             "type": "command",

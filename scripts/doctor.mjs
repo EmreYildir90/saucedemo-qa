@@ -29,15 +29,15 @@ check('.env complete', needed.length && !unset.length, unset.length ? `not set: 
 
 // The guard only helps if it is registered and really refuses things, so try it. Its log goes to a temporary folder.
 const settings = read(join(root, '.claude', 'settings.json'));
-check('Guard hook registered', /PreToolUse/.test(settings) && /hooks\/guard\.mjs/.test(settings), '.claude/settings.json', 'Restore the PreToolUse entry in .claude/settings.json.');
+check('Guard hook registered', /PreToolUse/.test(settings) && /"matcher": "\*"/.test(settings) && /hooks\/guard\.mjs/.test(settings), '.claude/settings.json', 'Restore the PreToolUse entry in .claude/settings.json.');
 const sandbox = mkdtempSync(join(tmpdir(), 'guard-'));
 const guard = (tool_name, tool_input) => spawnSync(process.execPath, [join(root, 'hooks', 'guard.mjs')], {
-  input: JSON.stringify({ tool_name, tool_input }), env: { ...process.env, CLAUDE_PROJECT_DIR: sandbox }, encoding: 'utf8',
+  input: JSON.stringify({ tool_name, tool_input }), env: { ...process.env, CLAUDE_PROJECT_DIR: sandbox, QA_MAINTAINER: '' }, encoding: 'utf8',
 }).status;
-const verdicts = [guard('Bash', { command: 'npm run scan' }), guard('Bash', { command: 'rm -rf tests' }), guard('Edit', { file_path: 'cases/login.json' })];
+const verdicts = [guard('Bash', { command: 'npm run scan' }), guard('Bash', { command: 'rm -rf tests' }), guard('Bash', { command: 'python tool.py' }), guard('Edit', { file_path: 'cases/login.json' })];
 const log = existsSync(join(sandbox, 'artifacts', 'hooks.log')) ? readFileSync(join(sandbox, 'artifacts', 'hooks.log'), 'utf8') : '';
-const guardWorks = verdicts.join() === '0,2,2' && /ALLOW/.test(log) && /BLOCK/.test(log);
-check('Guard hook works', guardWorks, guardWorks ? 'allows a check, blocks a delete and a case edit, logs all three' : `exit codes ${verdicts.join(', ')}; expected 0, 2, 2`, 'Restore hooks/guard.mjs.');
+const guardWorks = verdicts.join() === '0,2,2,2' && /ALLOW/.test(log) && /BLOCK/.test(log);
+check('Guard hook works', guardWorks, guardWorks ? 'allows a check; blocks a delete, an unlisted command and a case edit' : `exit codes ${verdicts.join(', ')}; expected 0, 2, 2, 2`, 'Restore hooks/guard.mjs.');
 
 if (!process.argv.includes('--no-browser')) {
   const url = env.BASE_URL ?? process.env.BASE_URL;
