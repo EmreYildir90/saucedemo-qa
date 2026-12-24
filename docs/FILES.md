@@ -42,7 +42,17 @@ These are plain Node scripts. They use no AI, and only Playwright touches the ne
 
 **`scripts/trace.mjs`** connects rules, cases and tests. It fails if a link is missing, or if a test no longer uses the selectors, matchers and values its case demands. That comparison is what stops a red test from being quietly weakened. It also writes the coverage table.
 
-**`scripts/lib/sources.mjs`** reads the PRD, contract, cases and spec files for the checks above, so they all agree on the format.
+**`scripts/drafts.mjs`** (`npm run drafts`) checks the drafts in `pipeline/` before a person reviews them: the rule and test IDs exist, the expected values are exact, and nothing repeats an ID, a title or another case's content. It cannot tell whether a case really tests its rule.
+
+**`scripts/review.mjs`** (`npm run review -- <area>`) is run by a person in a terminal, and refuses to run without one. It shows each draft, moves the approved ones into `cases/`, and records approvals and rejections in `pipeline/decisions.log`.
+
+**`scripts/heal.mjs`** checks a repaired selector. `node scripts/heal.mjs snapshot` remembers the specs, and `npm run heal:check` fails if anything other than a test ID has changed since. `npm run drill -- <area>` takes a snapshot and then breaks one test ID on purpose, to practise the repair.
+
+**`scripts/triage.mjs`** (`npm run triage`) sorts the red tests of the last run by kind, such as wrong value or element not found, and writes `artifacts/triage.md`. Whether the product or the test is wrong is still a judgement.
+
+**`scripts/lib/sources.mjs`** reads the PRD, contract, cases and spec files for the scripts here, so they all agree on the format.
+
+These four scripts are run on demand. They are not part of `npm run check`, and the self-tests below do not cover them.
 
 **`scripts/lib/spec-ast.mjs`** turns a spec into facts (titles, selectors, calls, assertions) with the TypeScript parser. Searching the text instead would be fooled by comments and formatting.
 
