@@ -1,0 +1,31 @@
+name: referee
+
+# pull_request_target runs this file, and the script it calls, from main. A pull request cannot change either.
+# Never check out or run the pull request's own code here.
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  referee:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Look for changes to protected files
+        shell: bash # turns on pipefail, so a failed download fails the check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          ACTION: ${{ github.event.action }}
+          LABEL: ${{ github.event.label.name }}
+        run: gh api --paginate "repos/$REPO/pulls/$NUMBER/files?per_page=100" --jq '.[] | [.filename, .previous_filename] | @json' | node scripts/referee.mjs
