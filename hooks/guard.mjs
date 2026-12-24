@@ -35,7 +35,7 @@ const WRITABLE = [/^pipeline\/(?!package\.json$|tsconfig\.json$)[a-z][a-z0-9-]*\
 
 /** Tools that touch no file, command or network themselves. What a subagent does comes back through this guard. */
 const HARMLESS = new Set(['Agent', 'Task', 'Skill', 'ToolSearch', 'AskUserQuestion', 'EnterPlanMode', 'ExitPlanMode',
-  'TodoWrite', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TaskOutput', 'TaskStop']);
+  'SubagentHandback', 'TodoWrite', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TaskOutput', 'TaskStop']);
 
 /** A Grep file pattern overrides .gitignore, so a wide one would reach .env. It must end in a listed type. */
 const TYPES = '(?:ts|js|mjs|json|md|yml|txt|log|lock)';

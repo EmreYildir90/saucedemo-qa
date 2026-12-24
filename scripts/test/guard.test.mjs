@@ -94,6 +94,7 @@ const OTHER_ALLOWED = [
   ['Glob', { pattern: '**/*' }],
   ['Write', { file_path: 'pipeline/login.json' }],
   ['Edit', { file_path: join(root, 'docs', 'FILES.md') }],
+  ['SubagentHandback', { subagent_id: 'x' }],
   ['Agent', { prompt: 'x', subagent_type: 'case-evaluator' }],
   ['mcp__atlassian__getJiraIssue', { issueIdOrKey: 'SDQA-5' }],
 ];
