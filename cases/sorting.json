@@ -1,0 +1,209 @@
+[
+  {
+    "id": "SD-SORT-01",
+    "area": "sorting",
+    "rule": "SORT-1",
+    "title": "Products start in A to Z order",
+    "given": [
+      "standard_user is signed in with an empty cart (fixture: shopper)"
+    ],
+    "steps": [
+      "Look at the inventory page"
+    ],
+    "expected": [
+      {
+        "testId": "active-option",
+        "assert": "toHaveText",
+        "value": "Name (A to Z)"
+      },
+      {
+        "testId": "inventory-item-name",
+        "assert": "toHaveText",
+        "value": [
+          "Sauce Labs Backpack",
+          "Sauce Labs Bike Light",
+          "Sauce Labs Bolt T-Shirt",
+          "Sauce Labs Fleece Jacket",
+          "Sauce Labs Onesie",
+          "Test.allTheThings() T-Shirt (Red)"
+        ]
+      }
+    ],
+    "testIds": [
+      "active-option",
+      "inventory-item-name"
+    ]
+  },
+  {
+    "id": "SD-SORT-02",
+    "area": "sorting",
+    "rule": "SORT-1",
+    "title": "A to Z can be selected again",
+    "given": [
+      "standard_user is signed in with an empty cart (fixture: shopper)"
+    ],
+    "steps": [
+      "Select za in product-sort-container",
+      "Wait for the order to change",
+      "Select az"
+    ],
+    "expected": [
+      {
+        "testId": "inventory-item-name",
+        "assert": "toHaveText",
+        "value": [
+          "Test.allTheThings() T-Shirt (Red)",
+          "Sauce Labs Onesie",
+          "Sauce Labs Fleece Jacket",
+          "Sauce Labs Bolt T-Shirt",
+          "Sauce Labs Bike Light",
+          "Sauce Labs Backpack"
+        ]
+      },
+      {
+        "testId": "inventory-item-name",
+        "assert": "toHaveText",
+        "value": [
+          "Sauce Labs Backpack",
+          "Sauce Labs Bike Light",
+          "Sauce Labs Bolt T-Shirt",
+          "Sauce Labs Fleece Jacket",
+          "Sauce Labs Onesie",
+          "Test.allTheThings() T-Shirt (Red)"
+        ]
+      }
+    ],
+    "testIds": [
+      "inventory-item-name",
+      "product-sort-container"
+    ]
+  },
+  {
+    "id": "SD-SORT-03",
+    "area": "sorting",
+    "rule": "SORT-2",
+    "title": "Z to A reverses the names",
+    "given": [
+      "standard_user is signed in with an empty cart (fixture: shopper)"
+    ],
+    "steps": [
+      "Select za in product-sort-container"
+    ],
+    "expected": [
+      {
+        "testId": "inventory-item-name",
+        "assert": "toHaveText",
+        "value": [
+          "Test.allTheThings() T-Shirt (Red)",
+          "Sauce Labs Onesie",
+          "Sauce Labs Fleece Jacket",
+          "Sauce Labs Bolt T-Shirt",
+          "Sauce Labs Bike Light",
+          "Sauce Labs Backpack"
+        ]
+      }
+    ],
+    "testIds": [
+      "inventory-item-name",
+      "product-sort-container"
+    ]
+  },
+  {
+    "id": "SD-SORT-04",
+    "area": "sorting",
+    "rule": "SORT-3",
+    "title": "Low to high sorts the prices upwards",
+    "given": [
+      "standard_user is signed in with an empty cart (fixture: shopper)"
+    ],
+    "steps": [
+      "Select lohi in product-sort-container"
+    ],
+    "expected": [
+      {
+        "testId": "inventory-item-price",
+        "assert": "toHaveText",
+        "value": [
+          "$7.99",
+          "$9.99",
+          "$15.99",
+          "$15.99",
+          "$29.99",
+          "$49.99"
+        ]
+      }
+    ],
+    "testIds": [
+      "inventory-item-price",
+      "product-sort-container"
+    ]
+  },
+  {
+    "id": "SD-SORT-05",
+    "area": "sorting",
+    "rule": "SORT-4",
+    "title": "High to low sorts the prices downwards",
+    "given": [
+      "standard_user is signed in with an empty cart (fixture: shopper)"
+    ],
+    "steps": [
+      "Select hilo in product-sort-container"
+    ],
+    "expected": [
+      {
+        "testId": "inventory-item-price",
+        "assert": "toHaveText",
+        "value": [
+          "$49.99",
+          "$29.99",
+          "$15.99",
+          "$15.99",
+          "$9.99",
+          "$7.99"
+        ]
+      }
+    ],
+    "testIds": [
+      "inventory-item-price",
+      "product-sort-container"
+    ]
+  },
+  {
+    "id": "SD-SORT-06",
+    "area": "sorting",
+    "rule": "SORT-5",
+    "title": "The control names the order in use",
+    "given": [
+      "standard_user is signed in with an empty cart (fixture: shopper)"
+    ],
+    "steps": [
+      "Select za, lohi, hilo and az in product-sort-container, one after another"
+    ],
+    "expected": [
+      {
+        "testId": "active-option",
+        "assert": "toHaveText",
+        "value": "Name (Z to A)"
+      },
+      {
+        "testId": "active-option",
+        "assert": "toHaveText",
+        "value": "Price (low to high)"
+      },
+      {
+        "testId": "active-option",
+        "assert": "toHaveText",
+        "value": "Price (high to low)"
+      },
+      {
+        "testId": "active-option",
+        "assert": "toHaveText",
+        "value": "Name (A to Z)"
+      }
+    ],
+    "testIds": [
+      "active-option",
+      "product-sort-container"
+    ]
+  }
+]

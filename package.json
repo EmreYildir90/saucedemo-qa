@@ -1,0 +1,33 @@
+{
+  "name": "saucedemo-qa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Agentic QA framework for https://www.saucedemo.com: Playwright, TypeScript and deterministic checks.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "doctor": "node scripts/doctor.mjs",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "gate": "npm run --silent lint && npm run --silent typecheck",
+    "scan": "node scripts/scan.mjs",
+    "trace": "node scripts/trace.mjs",
+    "test:checks": "node --test \"scripts/test/*.test.mjs\"",
+    "test": "playwright test",
+    "test:smoke": "playwright test tests/smoke",
+    "report": "playwright show-report",
+    "check": "npm run --silent doctor && npm run --silent gate && npm run --silent scan && npm run --silent trace && npm run --silent test:checks && npm run --silent test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.12.0",
+    "eslint-plugin-playwright": "^2.12.1",
+    "globals": "^17.13.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.71.0"
+  }
+}

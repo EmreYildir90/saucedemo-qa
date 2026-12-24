@@ -1,0 +1,55 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run doctor)",
+      "Bash(npm run gate)",
+      "Bash(npm run scan)",
+      "Bash(npm run trace)",
+      "Bash(npm run test:checks)",
+      "Bash(npm run test:smoke)",
+      "Bash(npm test)",
+      "Bash(npm test -- *)",
+      "Bash(npm run check)"
+    ],
+    "deny": [
+      "Read(/.env)",
+      "Edit(/.env)",
+      "Edit(/PRD.md)",
+      "Edit(/AGENTS.md)",
+      "Edit(/CLAUDE.md)",
+      "Edit(/contract/**)",
+      "Edit(/cases/**)",
+      "Edit(/fixtures.ts)",
+      "Edit(/scripts/**)",
+      "Edit(/hooks/**)",
+      "Edit(/.claude/**)",
+      "Edit(/.github/**)",
+      "Edit(/package.json)",
+      "Edit(/package-lock.json)",
+      "Edit(/playwright.config.ts)",
+      "Edit(/eslint.config.js)",
+      "Edit(/tsconfig.json)",
+      "Edit(/.env.example)",
+      "Edit(/artifacts/hooks.log)",
+      "Bash(rm *)",
+      "Bash(git clean *)",
+      "Bash(git reset --hard*)",
+      "Bash(git push*)",
+      "PowerShell(Remove-Item *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Read|Grep|Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/guard.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
