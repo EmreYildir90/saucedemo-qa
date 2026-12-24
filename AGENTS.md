@@ -38,6 +38,7 @@ The guard blocks everything that is not listed. You may run the commands below o
 | `npm test -- tests/<area>.spec.ts` | The site does what one area's cases say |
 | `npm run prove -- <area>` | Every test fails when a step is missing or a value is wrong |
 | `npm run story -- <area>` | generate, scan, test and prove for one area, stopping at the first failure |
+| `npm run closure -- <area>` | Writes the facts of the closure report; `npm run closure:check -- <area>` proves nobody changed them |
 | `npm run check` | All of the above, plus the self-tests of the checkers |
 
 ## Drafts

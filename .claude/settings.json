@@ -21,6 +21,8 @@
       "Bash(npm run prove)",
       "Bash(npm run prove -- *)",
       "Bash(npm run story -- *)",
+      "Bash(npm run closure -- *)",
+      "Bash(npm run closure:check -- *)",
       "Bash(npm run drafts)",
       "Bash(npm run lock)",
       "Bash(npm run triage)"

@@ -25,6 +25,7 @@ Every check exits with a non-zero code when it fails.
 | `npm run generate` | Writes the page classes from the contract and the tests from the approved cases |
 | `npm run story -- login` | For one area: generate, scan, test and prove, stopping at the first failure |
 | `npm run prove -- login` | Breaks every test of an area on purpose and expects it to fail |
+| `npm run closure -- login` | Writes the results and exit criteria of an area into `docs/closure/login.md` |
 | `npm run scan` | Finds fixed waits, selectors outside the page classes, hidden tests, missing rule IDs and passwords in files |
 | `npm run trace` | Matches rules, cases and tests, and writes `artifacts/traceability.md` |
 | `npm run test:checks` | Plants violations in a temporary copy and proves the checkers catch them |

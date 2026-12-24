@@ -24,7 +24,7 @@ const COMMANDS = [
   /^npm run (?:--silent )?(?:doctor|gate|lint|typecheck|scan|trace|generate|generate:check|drafts|lock|heal:check|triage|test:checks|test:smoke|test|prove|check)$/,
   /^npm test$/,
   /^npm (?:run (?:--silent )?)?test -- tests\/(?:smoke\/)?[a-z][a-z0-9-]*\.spec\.ts$/,
-  /^npm run (?:--silent )?(?:prove|story) -- [a-z][a-z0-9-]*$/,
+  /^npm run (?:--silent )?(?:prove|story|closure|closure:check) -- [a-z][a-z0-9-]*$/,
   /^git status(?: (?:-s|-sb|--short))?$/,
   /^git log(?: --oneline)?(?: -\d{1,3})?$/,
   /^git diff(?: --(?:stat|name-only|staged))?$/,

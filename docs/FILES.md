@@ -100,7 +100,9 @@ These are plain Node scripts. They use no AI, and only Playwright touches the ne
 
 **`.github/workflows/referee.yml`** runs `scripts/referee.mjs` from `main` on every pull request, so the pull request cannot change its own judge. **`scripts/referee.mjs`** fails when anything other than drafts and documentation changed, until a person adds the label `referee-approved`.
 
-**`README.md`** covers setup and commands. **`docs/FILES.md`** is this file.
+**`README.md`** covers setup and commands. **`docs/Test-Plan.md`** says what is tested and what is not, when a story is finished, who does what, and the risks. **`docs/FILES.md`** is this file.
+
+**`docs/closure/<area>.md`** is the test closure report of an area. **`scripts/closure.mjs`** (`npm run closure -- <area>`, or `-- project`) writes its results and exit criteria from the last test run, the last prove run and the approval lock. **`.claude/agents/closure-reporter.md`** adds the Jira part and the conclusion, and a person writes the decision. `npm run closure:check -- <area>` fails if the facts were changed, or if the conclusion says Yes while a criterion is not met. **`scripts/test/closure.test.mjs`** tests all this.
 
 ## Created on your machine, not committed
 

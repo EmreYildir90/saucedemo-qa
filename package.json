@@ -19,6 +19,8 @@
     "generate:check": "node scripts/generate.mjs check",
     "prove": "node scripts/prove.mjs",
     "story": "node scripts/story.mjs",
+    "closure": "node scripts/closure.mjs",
+    "closure:check": "node scripts/closure.mjs check",
     "pretest": "npm run --silent generate:check && npm run --silent scan",
     "test": "playwright test",
     "pretest:smoke": "npm run --silent generate:check && npm run --silent scan",

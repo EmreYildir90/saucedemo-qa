@@ -24,6 +24,19 @@ export function fingerprints(root) {
   return out;
 }
 
+/** Everything that is not as a person approved it. */
+export function lockProblems(root) {
+  const saved = JSON.parse(read(join(root, 'cases', 'approved.lock')) || '{}');
+  const now = fingerprints(root);
+  const problems = [];
+  for (const key of new Set([...Object.keys(saved), ...Object.keys(now)])) {
+    if (!(key in saved)) problems.push(`${key} is not approved yet`);
+    else if (!(key in now)) problems.push(`${key} was removed after approval`);
+    else if (saved[key] !== now[key]) problems.push(`${key} changed after approval`);
+  }
+  return problems;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = projectRoot();
   const file = join(root, 'cases', 'approved.lock');
@@ -39,13 +52,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     finish('lock', [], `${Object.keys(now).length} cases, tests and page classes recorded as approved`);
   }
 
-  const saved = JSON.parse(read(file) || '{}');
-  const problems = [];
-  for (const key of new Set([...Object.keys(saved), ...Object.keys(now)])) {
-    if (!(key in saved)) problems.push(`${key} is not approved yet`);
-    else if (!(key in now)) problems.push(`${key} was removed after approval`);
-    else if (saved[key] !== now[key]) problems.push(`${key} changed after approval`);
-  }
+  const problems = lockProblems(root);
   if (problems.length) problems.push('review the change, then run: npm run lock -- save');
   finish('lock', problems, `${Object.keys(now).length} cases, tests and page classes match their approval`);
 }

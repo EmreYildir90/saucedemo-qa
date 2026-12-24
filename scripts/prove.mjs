@@ -25,7 +25,8 @@ export function judge(all, results) {
   return problems;
 }
 
-function readResults(file) {
+/** The last result of each test in a Playwright report, by title. */
+export function readResults(file) {
   const results = new Map();
   const walk = (suite) => {
     for (const spec of suite.specs ?? []) {

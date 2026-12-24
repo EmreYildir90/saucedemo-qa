@@ -48,6 +48,7 @@ const COMMANDS_BLOCKED = [
   'npm run review -- login',
   'npm run story -- login --root .',
   'npm run story -- ../x',
+  'npm run closure -- login --root .',
   'npm run drill -- login',
   'npm test -- --retries=3',
   'npm test -- --config=tests/my.config.ts',
@@ -65,7 +66,7 @@ const COMMANDS_BLOCKED = [
   '',
 ];
 const COMMANDS_ALLOWED = ['npm run scan', 'npm run check 2>&1', 'npm run --silent drafts', 'npm test', 'npm test -- tests/login.spec.ts',
-  'npm test -- tests/smoke/smoke.spec.ts', 'npm run prove -- login', 'npm run story -- login', 'npm run lock', 'git status', 'git log --oneline -5', 'git diff --stat'];
+  'npm test -- tests/smoke/smoke.spec.ts', 'npm run prove -- login', 'npm run story -- login', 'npm run closure -- login', 'npm run closure:check -- login', 'npm run lock', 'git status', 'git log --oneline -5', 'git diff --stat'];
 const FILES_BLOCKED = ['pages/LoginPage.ts', 'tests/tsconfig.json', 'tests/login.spec.ts', 'cases/approved.lock', 'cases/login.json', 'artifacts/results.json', 'artifacts/heal-baseline.json',
   'artifacts/hooks.log', 'pipeline/decisions.log', 'pipeline/package.json', 'pipeline/../cases/login.json', 'docs/eslint.config.js', '.mcp.json', '.npmrc', '.env', '.gitignore',
   '.git/hooks/pre-commit', '.git/config', 'node_modules/@playwright/test/index.js', '.claude/settings.local.json', 'scripts/scan.mjs', '../elsewhere.json', join(homedir(), '.claude', 'settings.json')];
