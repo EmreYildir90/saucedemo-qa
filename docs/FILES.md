@@ -72,6 +72,10 @@ These are plain Node scripts. They use no AI, and only Playwright touches the ne
 
 **`.claude/agents/locator-healer.md`** proposes the right test ID when one is outdated. It is read-only.
 
+**`.claude/agents/jira-publisher.md`** creates a Jira Test Case for each approved case of a story. It looks for an existing one first, so nothing is published twice, and it cannot edit files or run commands.
+
+**`.claude/agents/jira-defect-reporter.md`** files a Jira Bug for a red test that failure-investigator judged to be a product defect. It checks the saved evidence first and copies the values from it. A person confirms every Jira write of both agents.
+
 **`pipeline/.gitkeep`** keeps the drafts folder in git while it is empty. Drafts wait there until a person moves them into `cases/`.
 
 ## Configuration
