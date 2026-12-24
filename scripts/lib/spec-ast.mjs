@@ -36,11 +36,14 @@ export function parseSpec(file) {
   const hooks = [];
 
   const visit = (node) => {
-    if (ts.isIdentifier(node) && ['process', 'require', 'eval', 'globalThis', 'Function'].includes(node.text)) {
+    if (ts.isIdentifier(node) && ['process', 'require', 'eval', 'globalThis', 'Function', 'fetch', 'XMLHttpRequest', 'WebSocket'].includes(node.text)) {
       const owner = node.parent;
       const isMember = (ts.isPropertyAccessExpression(owner) || ts.isPropertyAssignment(owner)) && owner.name === node;
       if (!isMember) spec.machine.push({ name: node.text, line: lineOf(node) });
     }
+    const reached = ts.isIdentifier(node) ? node.text
+      : ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : '';
+    if (reached === 'request' || reached === 'constructor') spec.machine.push({ name: reached, line: lineOf(node) });
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
       spec.imports.push({ from: node.moduleSpecifier.text, line: lineOf(node) });
     }

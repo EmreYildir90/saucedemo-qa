@@ -54,7 +54,7 @@ These are plain Node scripts. They use no AI, and only Playwright touches the ne
 
 **`scripts/lock.mjs`** (`npm run lock`) fails if an approved case or a test has changed, appeared or disappeared since a person approved it, including its steps and input data. After reviewing a change, run `npm run lock -- save` in a terminal and commit `cases/approved.lock`.
 
-`drafts` and `lock` are part of `npm run check`. `review`, `heal` and `triage` are run on demand. The self-tests below cover `lock`, but not the other four.
+`drafts` and `lock` are part of `npm run check`. `review`, `heal` and `triage` are run on demand. `scripts/test/tools.test.mjs` tests these five scripts, except the interactive approval in `review`, which needs a person.
 
 **`scripts/lib/spec-ast.mjs`** turns a spec into facts (titles, selectors, calls, assertions) with the TypeScript parser. Searching the text instead would be fooled by comments and formatting.
 

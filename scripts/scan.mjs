@@ -5,7 +5,7 @@
  * tests, tests that cite no PRD rule, and passwords written into files.
  */
 import { join } from 'node:path';
-import { readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { contractIds, finish, prdRules, projectRoot, read, show, testFiles } from './lib/sources.mjs';
 import { parseSpec } from './lib/spec-ast.mjs';
 
@@ -37,6 +37,11 @@ function checkCommon(spec, name) {
 }
 
 const files = testFiles(root);
+const testDir = join(root, 'tests');
+for (const entry of existsSync(testDir) ? readdirSync(testDir, { recursive: true }) : []) {
+  const path = join(testDir, entry);
+  if (statSync(path).isFile() && !/(\.[cm]?tsx?|\.gitkeep)$/.test(path)) problems.push(`${show(root, path)}: only TypeScript files belong in tests/`);
+}
 const titles = new Map();
 let tests = 0;
 for (const file of files) {
