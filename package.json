@@ -15,15 +15,18 @@
     "scan": "node scripts/scan.mjs",
     "trace": "node scripts/trace.mjs",
     "test:checks": "node --test \"scripts/test/*.test.mjs\"",
+    "pretest": "npm run --silent scan",
     "test": "playwright test",
+    "pretest:smoke": "npm run --silent scan",
     "test:smoke": "playwright test tests/smoke",
     "report": "playwright show-report",
-    "check": "npm run --silent doctor && npm run --silent gate && npm run --silent scan && npm run --silent trace && npm run --silent test:checks && npm run --silent test",
+    "check": "npm run --silent doctor && npm run --silent gate && npm run --silent scan && npm run --silent trace && npm run --silent drafts && npm run --silent lock && npm run --silent test:checks && npm run --silent test",
     "drafts": "node scripts/drafts.mjs",
     "review": "node scripts/review.mjs",
     "drill": "node scripts/heal.mjs drill",
     "heal:check": "node scripts/heal.mjs check",
-    "triage": "node scripts/triage.mjs"
+    "triage": "node scripts/triage.mjs",
+    "lock": "node scripts/lock.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

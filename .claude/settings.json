@@ -9,7 +9,13 @@
       "Bash(npm run test:smoke)",
       "Bash(npm test)",
       "Bash(npm test -- *)",
-      "Bash(npm run check)"
+      "Bash(npm run check)",
+      "mcp__atlassian__getAccessibleAtlassianResources",
+      "mcp__atlassian__getJiraIssue",
+      "mcp__atlassian__listJiraIssueComments",
+      "mcp__atlassian__searchJiraIssuesUsingJql",
+      "mcp__atlassian__discover",
+      "mcp__atlassian__executeRead"
     ],
     "deny": [
       "Read(/.env)",
@@ -35,13 +41,17 @@
       "Bash(git clean *)",
       "Bash(git reset --hard*)",
       "Bash(git push*)",
-      "PowerShell(Remove-Item *)"
+      "PowerShell(Remove-Item *)",
+      "mcp__atlassian__executeDestructive"
+    ],
+    "ask": [
+      "mcp__atlassian__executeWrite"
     ]
   },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|PowerShell|Read|Grep|Edit|Write|NotebookEdit",
+        "matcher": "Bash|PowerShell|Read|Grep|Edit|Write|NotebookEdit|mcp__atlassian__.*",
         "hooks": [
           {
             "type": "command",

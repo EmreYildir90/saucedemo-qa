@@ -6,9 +6,12 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, describe, test } from 'node:test';
+import { fingerprints } from '../lock.mjs';
 
 const REPO = resolve(import.meta.dirname, '..', '..');
-const COPIED = ['PRD.md', 'fixtures.ts', '.env.example', 'cases', 'contract', 'tests'];
+const COPIED = ['fixtures.ts', '.env.example'];
+const SAMPLE = join(import.meta.dirname, 'sample');
+const SAMPLED = ['PRD.md', 'cases', 'contract', 'tests'];
 const made = [];
 after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
@@ -28,7 +31,8 @@ function node(args, { input = '', env = process.env } = {}) {
 /** Copy the project, replace one piece of text in one file, and run a checker on the copy. */
 async function runOn(script, file, from, to) {
   const root = tempDir();
-  for (const name of COPIED) cpSync(join(REPO, name), join(root, name), { recursive: true });
+  for (const name of COPIED) cpSync(join(REPO, name), join(root, name));
+  for (const name of SAMPLED) cpSync(join(SAMPLE, name), join(root, name), { recursive: true });
   if (file) {
     const path = join(root, file);
     const before = readFileSync(path, 'utf8');
@@ -53,6 +57,7 @@ describe('scan', { concurrency: 4 }, () => {
     ['an invented test ID', insert("await page.getByTestId('cart-magic').click();"), /"cart-magic" is not in contract/],
     ['the attribute name used as an ID', insert("await page.getByTestId('data-test').click();"), /"data-test" is not in contract/],
     ['a computed test ID', insert("const id = ['title'].join(''); await page.getByTestId(id).click();"), /needs a literal ID/],
+    ['access to the machine', insert('console.log(process.env.HOME);'), /a spec may not use process/],
     ['page.goto', insert("await page.goto('/');"), /navigate with open/],
   ]) {
     test(`rejects ${what}`, async () => {
@@ -116,6 +121,27 @@ test('doctor fails, with the fix, when the project is not set up', async () => {
   assert.equal(r.code, 1, r.out);
   assert.match(r.out, /FAIL {2}Packages installed/);
   assert.match(r.out, /FAIL {2}Guard hook works/);
+});
+
+test('guard limits the Atlassian tools', async () => {
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: tempDir() };
+  for (const [code, name] of [[0, 'getJiraIssue'], [0, 'executeWrite'], [2, 'executeDestructive'], [2, 'getConfluenceContent']]) {
+    const r = await node(['hooks/guard.mjs'], { input: JSON.stringify({ tool_name: `mcp__atlassian__${name}`, tool_input: {} }), env });
+    assert.equal(r.code, code, `${name}: ${r.out}`);
+  }
+});
+
+test('lock rejects a test that changed after approval', async () => {
+  const root = tempDir();
+  for (const name of SAMPLED) cpSync(join(SAMPLE, name), join(root, name), { recursive: true });
+  writeFileSync(join(root, 'cases', 'approved.lock'), JSON.stringify(fingerprints(root)));
+  const lock = () => node(['scripts/lock.mjs', '--root', root]);
+  assert.equal((await lock()).code, 0);
+  const spec = join(root, CART);
+  writeFileSync(spec, `${readFileSync(spec, 'utf8')}// changed\n`);
+  const r = await lock();
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /tests\/cart\.spec\.ts changed after approval/);
 });
 
 test('guard decides, explains and logs', async (t) => {

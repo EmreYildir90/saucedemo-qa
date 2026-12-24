@@ -47,6 +47,7 @@ for (const file of files) {
     if (!/^(\.\.\/)+fixtures$/.test(from)) problems.push(`${name}:${line} imports "${from}": a spec may import only the fixtures`);
   }
   for (const { name: call, line } of spec.calls) if (call === 'goto') problems.push(`${name}:${line} goto(): navigate with open(page, path)`);
+  for (const { name: used, line } of spec.machine) problems.push(`${name}:${line} a spec may not use ${used}`);
   for (const { what, line } of spec.hiders) problems.push(`${name}:${line} ${what} hides failures`);
   if (!spec.tests.length) problems.push(`${name}: contains no tests the scanner can read`);
   for (const t of spec.tests) {

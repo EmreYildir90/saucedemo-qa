@@ -52,11 +52,13 @@ These are plain Node scripts. They use no AI, and only Playwright touches the ne
 
 **`scripts/lib/sources.mjs`** reads the PRD, contract, cases and spec files for the scripts here, so they all agree on the format.
 
-These four scripts are run on demand. They are not part of `npm run check`, and the self-tests below do not cover them.
+**`scripts/lock.mjs`** (`npm run lock`) fails if an approved case or a test has changed, appeared or disappeared since a person approved it, including its steps and input data. After reviewing a change, run `npm run lock -- save` in a terminal and commit `cases/approved.lock`.
+
+`drafts` and `lock` are part of `npm run check`. `review`, `heal` and `triage` are run on demand. The self-tests below cover `lock`, but not the other four.
 
 **`scripts/lib/spec-ast.mjs`** turns a spec into facts (titles, selectors, calls, assertions) with the TypeScript parser. Searching the text instead would be fooled by comments and formatting.
 
-**`scripts/test/checks.test.mjs`** tests the checkers. It plants one violation at a time in a temporary copy of the project and expects the right check to fail. Without it, a checker that had stopped working would look like a clean project.
+**`scripts/test/checks.test.mjs`** tests the checkers. It plants one violation at a time in a temporary project built from the frozen files in `scripts/test/sample/`, and expects the right check to fail. Without it, a checker that had stopped working would look like a clean project.
 
 ## Agents
 

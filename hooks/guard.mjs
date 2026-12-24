@@ -29,7 +29,13 @@ const FORBIDDEN = [
 const DOTENV = /(?:^|[\s/\\"'=:<>])\.env(?!\.example)(?:$|[\s"';|&.*)])/i;
 const WRITES = /(?:>|\b(?:tee|mv|cp|move|copy|truncate|install|ln|set-content|add-content|out-file|move-item|copy-item|new-item|rename-item)\b|\bsed\b.*\s-i|\bperl\b.*\s-\w*i|writeFile|appendFile)/i;
 
+const JIRA = new Set(['getAccessibleAtlassianResources', 'getJiraIssue', 'listJiraIssueComments',
+  'searchJiraIssuesUsingJql', 'discover', 'executeRead', 'executeWrite']);
+
 function decide(tool, input) {
+  if (tool.startsWith('mcp__atlassian__')) {
+    return JIRA.has(tool.slice('mcp__atlassian__'.length)) ? null : 'that Atlassian tool is not allowed';
+  }
   const command = typeof input.command === 'string' ? input.command : null;
   if (command !== null) {
     for (const [pattern, why] of FORBIDDEN) if (pattern.test(command)) return `the command ${why}`;
