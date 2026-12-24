@@ -125,8 +125,23 @@ test('doctor fails, with the fix, when the project is not set up', async () => {
 
 test('guard limits the Atlassian tools', async () => {
   const env = { ...process.env, CLAUDE_PROJECT_DIR: tempDir() };
-  for (const [code, name] of [[0, 'getJiraIssue'], [0, 'executeWrite'], [2, 'executeDestructive'], [2, 'getConfluenceContent']]) {
-    const r = await node(['hooks/guard.mjs'], { input: JSON.stringify({ tool_name: `mcp__atlassian__${name}`, tool_input: {} }), env });
+  const bug = { projectKey: 'SDQA', issueType: 'Bug', summary: 'x' };
+  for (const [code, name, input = {}] of [
+    [0, 'getJiraIssue'],
+    [0, 'createJiraIssue', bug],
+    [0, 'createJiraIssue', { ...bug, issueType: 'Test Case' }],
+    [2, 'createJiraIssue', { ...bug, issueType: 'Story' }],
+    [2, 'createJiraIssue', { ...bug, projectKey: 'OTHER' }],
+    [2, 'createJiraIssue', { ...bug, fields: [] }],
+    [0, 'addOrEditJiraIssueComment', { issueIdOrKey: 'SDQA-5' }],
+    [2, 'addOrEditJiraIssueComment', { issueIdOrKey: 'SDQA-5', commentId: '1' }],
+    [2, 'addOrEditJiraIssueComment', { issueIdOrKey: 'OTHER-1' }],
+    [2, 'editJiraIssue'],
+    [2, 'transitionJiraIssue'],
+    [2, 'executeWrite'],
+    [2, 'executeDestructive'],
+  ]) {
+    const r = await node(['hooks/guard.mjs'], { input: JSON.stringify({ tool_name: `mcp__atlassian__${name}`, tool_input: input }), env });
     assert.equal(r.code, code, `${name}: ${r.out}`);
   }
 });

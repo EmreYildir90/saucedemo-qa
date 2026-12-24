@@ -30,11 +30,26 @@ const DOTENV = /(?:^|[\s/\\"'=:<>])\.env(?!\.example)(?:$|[\s"';|&.*)])/i;
 const WRITES = /(?:>|\b(?:tee|mv|cp|move|copy|truncate|install|ln|set-content|add-content|out-file|move-item|copy-item|new-item|rename-item)\b|\bsed\b.*\s-i|\bperl\b.*\s-\w*i|writeFile|appendFile)/i;
 
 const JIRA = new Set(['getAccessibleAtlassianResources', 'getJiraIssue', 'listJiraIssueComments',
-  'searchJiraIssuesUsingJql', 'discover', 'executeRead', 'executeWrite']);
+  'searchJiraIssuesUsingJql', 'discover', 'executeRead', 'createJiraIssue', 'addOrEditJiraIssueComment']);
+
+/** Jira writes are limited to new Bugs and Test Cases in our project, and new comments there. */
+function jiraProblem(name, input) {
+  if (!JIRA.has(name)) return 'that Atlassian tool is not allowed';
+  if (name === 'createJiraIssue') {
+    if (input.projectKey !== 'SDQA') return 'issues may only be created in SDQA';
+    if (!['Bug', 'Test Case'].includes(input.issueType)) return 'only a Bug or a Test Case may be created';
+    if (input.fields !== undefined) return 'extra Jira fields are not allowed';
+  }
+  if (name === 'addOrEditJiraIssueComment') {
+    if (input.commentId !== undefined) return 'comments may be added, not edited';
+    if (!/(^|\/)SDQA-\d+$/.test(String(input.issueIdOrKey))) return 'comments may only be added in SDQA';
+  }
+  return null;
+}
 
 function decide(tool, input) {
   if (tool.startsWith('mcp__atlassian__')) {
-    return JIRA.has(tool.slice('mcp__atlassian__'.length)) ? null : 'that Atlassian tool is not allowed';
+    return jiraProblem(tool.slice('mcp__atlassian__'.length), input);
   }
   const command = typeof input.command === 'string' ? input.command : null;
   if (command !== null) {

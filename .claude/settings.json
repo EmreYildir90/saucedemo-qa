@@ -42,10 +42,14 @@
       "Bash(git reset --hard*)",
       "Bash(git push*)",
       "PowerShell(Remove-Item *)",
-      "mcp__atlassian__executeDestructive"
+      "mcp__atlassian__executeDestructive",
+      "mcp__atlassian__executeWrite",
+      "mcp__atlassian__editJiraIssue",
+      "mcp__atlassian__transitionJiraIssue"
     ],
     "ask": [
-      "mcp__atlassian__executeWrite"
+      "mcp__atlassian__createJiraIssue",
+      "mcp__atlassian__addOrEditJiraIssueComment"
     ]
   },
   "hooks": {
