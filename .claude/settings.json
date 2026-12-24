@@ -20,6 +20,7 @@
       "Bash(npm run generate:check)",
       "Bash(npm run prove)",
       "Bash(npm run prove -- *)",
+      "Bash(npm run story -- *)",
       "Bash(npm run drafts)",
       "Bash(npm run lock)",
       "Bash(npm run triage)"
@@ -32,6 +33,7 @@
       "Edit(/CLAUDE.md)",
       "Edit(/contract/**)",
       "Edit(/cases/**)",
+      "Edit(/pages/**)",
       "Edit(/fixtures.ts)",
       "Edit(/scripts/**)",
       "Edit(/hooks/**)",
@@ -50,13 +52,12 @@
       "Bash(git push*)",
       "PowerShell(Remove-Item *)",
       "mcp__atlassian__executeDestructive",
-      "mcp__atlassian__executeWrite",
       "mcp__atlassian__editJiraIssue",
       "mcp__atlassian__transitionJiraIssue",
       "Edit(/tests/**)"
     ],
     "ask": [
-      "mcp__atlassian__createJiraIssue",
+      "mcp__atlassian__createJiraIssue(issueType:Bug)",
       "mcp__atlassian__addOrEditJiraIssueComment"
     ]
   },
@@ -67,8 +68,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/guard.mjs\"",
-            "timeout": 10
+            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/guard.mjs\" || exit 2",
+            "timeout": 10,
+            "onFailure": "block"
           }
         ]
       }

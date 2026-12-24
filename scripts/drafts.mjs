@@ -6,13 +6,13 @@
  */
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { caseFiles, contractIds, finish, prdRules, projectRoot, read } from './lib/sources.mjs';
+import { caseFiles, finish, prdRules, projectRoot, read, readContract } from './lib/sources.mjs';
 import { caseProblems } from './lib/steps.mjs';
 
 const root = projectRoot();
 const problems = [];
 const rules = prdRules(root);
-const contract = contractIds(root);
+const contract = readContract(root);
 
 const list = (v) => (Array.isArray(v) ? v : []);
 const titleKey = (c) => String(c.title ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();

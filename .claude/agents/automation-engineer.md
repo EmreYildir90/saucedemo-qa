@@ -19,7 +19,7 @@ You make drafts exact. You never write test code: `npm run generate` does that f
 | `{ "do": "expect", "testId": "error", "assert": "toHaveText", "value": "..." }` | Check something before going on |
 
 3. Logins are `$standard.username`, `$standard.password`, `$lockedOut.username` and `$lockedOut.password`. Never write a real password.
-4. Use only test IDs written out in the contract, and list every one you use in `testIds`.
+4. A `testId` is a **Name** from the first column of the contract, never the ID on the site. List every one you use in `testIds`.
 5. Do not change `id`, `rule`, `title`, `given`, `start` or `expected`. If one of them looks wrong, report it.
 6. Every step must matter. `npm run prove` leaves each one out and expects the test to fail. When the expected state is the same before and after an action, add an `expect` step that shows the difference.
 7. Only when a step truly cannot be proved, such as a reload that must change nothing, add `"why": "<reason>"` to it. A person decides whether the reason is good enough.

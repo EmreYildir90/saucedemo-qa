@@ -1,30 +1,32 @@
 #!/usr/bin/env node
 /**
- * Repair drill and repair check: a healed spec may differ from before only in its test IDs.
- *   node scripts/heal.mjs snapshot        remember the specs as they are now
- *   node scripts/heal.mjs drill <area>    snapshot, then break one test ID in tests/<area>.spec.ts
- *   node scripts/heal.mjs check           compare the specs with the snapshot
- * Steps, input data, assertions, matchers and timeouts must all be unchanged.
+ * Repair drill and repair check: a repaired locator may change only an "ID on the site" in the contract.
+ *   node scripts/heal.mjs snapshot        remember the contract, cases and tests as they are now
+ *   node scripts/heal.mjs drill <area>    snapshot, then break the ID of one element that <area> uses
+ *   node scripts/heal.mjs check           compare them with the snapshot
+ * Names, cases, steps, input data and expected values must all be unchanged.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { contractIds, finish, projectRoot, read, show, testFiles } from './lib/sources.mjs';
+import { caseFiles, contractProblems, finish, projectRoot, read, readContract, show, testFiles } from './lib/sources.mjs';
 
+const CONTRACT = 'contract/contract.md';
 const root = projectRoot();
-const contract = contractIds(root);
 const baseline = join(root, 'artifacts', 'heal-baseline.json');
-const ID = /getByTestId\(\s*(['"])(.*?)\1\s*\)/g;
+const lf = (text) => text.replaceAll('\r\n', '\n');
 
-const idsOf = (text) => [...text.matchAll(ID)].map((m) => m[2]);
-const mask = (text) => text.replaceAll('\r\n', '\n').replace(ID, 'getByTestId(#)');
-const specs = () => Object.fromEntries(testFiles(root).map((f) => [show(root, f), read(f)]));
-const unknown = (all) => Object.entries(all).flatMap(([file, text]) => idsOf(text).filter((id) => !contract.has(id)).map((id) => `${file}: "${id}" is not in the contract`));
+/** The contract with every ID on the site hidden, so that only other changes show. */
+const mask = (text) => text.replace(/^(\| `[^`]+` \| )`[^`]+`( \|)/gm, '$1#$2');
+
+function current() {
+  const files = [CONTRACT, ...caseFiles(root).map((f) => f.file), ...testFiles(root).map((f) => show(root, f))];
+  return Object.fromEntries(files.map((f) => [f, lf(read(join(root, f)))]));
+}
 
 function snapshot() {
-  const all = specs();
-  // A snapshot of already broken specs would make the break look correct.
-  const broken = unknown(all);
-  if (broken.length) finish('heal snapshot', broken, '');
+  const problems = contractProblems(root);
+  if (problems.length) finish('heal snapshot', problems, '');
+  const all = { files: current(), ids: Object.fromEntries([...readContract(root)].map(([name, l]) => [name, l.id])) };
   mkdirSync(join(root, 'artifacts'), { recursive: true });
   writeFileSync(baseline, JSON.stringify(all, null, 2));
   return all;
@@ -33,38 +35,32 @@ function snapshot() {
 const [command, area] = process.argv.slice(2);
 
 if (command === 'snapshot') {
-  finish('heal snapshot', [], `${Object.keys(snapshot()).length} specs remembered`);
+  finish('heal snapshot', [], `${Object.keys(snapshot().files).length} files remembered`);
 } else if (command === 'drill') {
-  const file = `tests/${area}.spec.ts`;
-  if (!read(join(root, file))) finish('heal drill', [`${file} does not exist`], '');
-  const all = snapshot();
-  const id = idsOf(all[file])[0];
-  if (!id) finish('heal drill', [`${file} has no test ID to break`], '');
-  const next = all[file].replace(ID, (match, quote, found) => (found === id ? match.replace(id, `${id}-old`) : match));
-  writeFileSync(join(root, file), next);
-  finish('heal drill', [], `${file} now looks for "${id}-old" instead of "${id}". Run the tests, then the investigator and healer, then: node scripts/heal.mjs check`);
+  const cases = caseFiles(root).find((f) => f.area === area)?.cases ?? [];
+  const name = cases.flatMap((c) => [...c.steps, ...c.expected]).find((s) => s.testId)?.testId;
+  if (!name) finish('heal drill', [`cases/${area}.json has no element to break`], '');
+  const { files, ids } = snapshot();
+  const row = `| \`${name}\` | \`${ids[name]}\` |`;
+  writeFileSync(join(root, CONTRACT), files[CONTRACT].replace(row, () => `| \`${name}\` | \`${ids[name]}-old\` |`));
+  finish('heal drill', [], `the contract now looks for "${ids[name]}-old" instead of "${ids[name]}". Run npm run generate and the tests, then the investigator and healer, then npm run heal:check`);
 } else if (command === 'check') {
   const saved = read(baseline);
   if (!saved) finish('heal check', ['no snapshot; run: node scripts/heal.mjs snapshot'], '');
-  const before = JSON.parse(saved);
-  const now = specs();
-  const problems = unknown(now);
-  const changes = [];
+  const { files: before, ids } = JSON.parse(saved);
+  const now = current();
+  const problems = contractProblems(root);
   for (const file of new Set([...Object.keys(before), ...Object.keys(now)])) {
-    if (!(file in now)) problems.push(`${file} was removed`);
-    else if (!(file in before)) problems.push(`${file} is new`);
-    else if (mask(before[file]) !== mask(now[file])) {
-      const a = mask(before[file]).split('\n');
-      const b = mask(now[file]).split('\n');
-      const at = a.findIndex((line, i) => line !== b[i]);
-      problems.push(`${file}:${(at < 0 ? a.length : at) + 1} changed something other than a test ID`);
-    } else {
-      const old = idsOf(before[file]);
-      idsOf(now[file]).forEach((id, i) => { if (id !== old[i]) changes.push(`${file}: "${old[i]}" -> "${id}"`); });
-    }
+    if (!(file in now)) { problems.push(`${file} was removed`); continue; }
+    if (!(file in before)) { problems.push(`${file} is new`); continue; }
+    const [a, b] = (file === CONTRACT ? [mask(before[file]), mask(now[file])] : [before[file], now[file]]).map((t) => t.split('\n'));
+    if (a.join('\n') === b.join('\n')) continue;
+    const at = a.findIndex((line, i) => line !== b[i]);
+    problems.push(`${file}:${(at < 0 ? a.length : at) + 1} changed something other than an ID on the site`);
   }
-  for (const change of new Set(changes)) console.log(`  changed ${change}`);
-  finish('heal check', problems, changes.length ? 'only test IDs changed; confirm each one above, then run npm run trace' : 'specs match the snapshot');
+  const changes = [...readContract(root)].filter(([name, l]) => name in ids && ids[name] !== l.id);
+  for (const [name, l] of changes) console.log(`  changed ${name}: "${ids[name]}" -> "${l.id}"`);
+  finish('heal check', problems, changes.length ? 'only IDs on the site changed; confirm each one above' : 'everything matches the snapshot');
 } else {
   console.log('Usage: node scripts/heal.mjs snapshot | drill <area> | check');
   process.exit(1);

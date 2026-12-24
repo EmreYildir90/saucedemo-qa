@@ -9,7 +9,7 @@ import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
-import { projectRoot, read } from './lib/sources.mjs';
+import { projectRoot, read, readContract } from './lib/sources.mjs';
 
 const root = projectRoot();
 const results = [];
@@ -29,7 +29,7 @@ check('.env complete', needed.length && !unset.length, unset.length ? `not set: 
 
 // The guard only helps if it is registered and really refuses things, so try it. Its log goes to a temporary folder.
 const settings = read(join(root, '.claude', 'settings.json'));
-check('Guard hook registered', /PreToolUse/.test(settings) && /"matcher": "\*"/.test(settings) && /hooks\/guard\.mjs/.test(settings), '.claude/settings.json', 'Restore the PreToolUse entry in .claude/settings.json.');
+check('Guard hook registered', /PreToolUse/.test(settings) && /"matcher": "\*"/.test(settings) && /hooks\/guard\.mjs\\" \|\| exit 2/.test(settings), '.claude/settings.json', 'Restore the PreToolUse entry in .claude/settings.json.');
 const sandbox = mkdtempSync(join(tmpdir(), 'guard-'));
 const guard = (tool_name, tool_input) => spawnSync(process.execPath, [join(root, 'hooks', 'guard.mjs')], {
   input: JSON.stringify({ tool_name, tool_input }), env: { ...process.env, CLAUDE_PROJECT_DIR: sandbox, QA_MAINTAINER: '' }, encoding: 'utf8',
@@ -49,7 +49,7 @@ if (!process.argv.includes('--no-browser')) {
     try {
       const page = await browser.newPage();
       await page.goto(url, { timeout: 30_000 });
-      await page.locator('[data-test="login-button"]').waitFor({ timeout: 15_000 });
+      await page.locator(`[data-test="${readContract(root).get('login-button').id}"]`).waitFor({ timeout: 15_000 });
       ok = true;
     } finally {
       await browser.close();

@@ -78,16 +78,23 @@ export function describe(s) {
   return s.do === 'menu' ? 'open the side menu' : 'reload the page';
 }
 
-function quote(v) {
+/** A value as TypeScript source. Text from a case or the contract always stays text. */
+export function quote(v) {
   if (Array.isArray(v)) return `[${v.map(quote).join(', ')}]`;
   if (typeof v !== 'string') return String(v);
   return v.includes("'") ? JSON.stringify(v) : `'${JSON.stringify(v).slice(1, -1).replaceAll('\\"', '"')}'`;
 }
 
-const locate = (id) => `page.getByTestId(${quote(id)})`;
+const variable = (page) => page[0].toLowerCase() + page.slice(1);
 
-function checkCode({ testId, assert, value }, wrong) {
-  const subject = assert === 'toHaveURL' ? 'page' : locate(testId);
+/** An element as the property of its page class: login-button is loginPage.loginButton. */
+function locate(name, contract) {
+  const { page, property } = contract.get(name);
+  return `${variable(page)}.${property}`;
+}
+
+function checkCode({ testId, assert, value }, wrong, contract) {
+  const subject = assert === 'toHaveURL' ? 'page' : locate(testId, contract);
   if (assert === 'toBeVisible') return `await expect(${subject})${wrong ? '.not' : ''}.toBeVisible();`;
   let v = value;
   if (wrong) {
@@ -98,33 +105,38 @@ function checkCode({ testId, assert, value }, wrong) {
   return `await expect(${subject}).${assert}(${quote(v)});`;
 }
 
-function stepCode(s, wrong) {
-  if (s.do === 'expect') return checkCode(s, wrong);
+function stepCode(s, wrong, contract) {
+  if (s.do === 'expect') return checkCode(s, wrong, contract);
   const value = CREDENTIAL.test(s.value ?? '') ? `users.${s.value.slice(1)}` : quote(s.value);
   if (s.do === 'open') return `await open(page, ${quote(s.path)});`;
-  if (s.do === 'click') return `await ${locate(s.testId)}.click();`;
-  if (s.do === 'fill') return `await ${locate(s.testId)}.fill(${value});`;
-  if (s.do === 'select') return `await ${locate(s.testId)}.selectOption(${value});`;
+  if (s.do === 'click') return `await ${locate(s.testId, contract)}.click();`;
+  if (s.do === 'fill') return `await ${locate(s.testId, contract)}.fill(${value});`;
+  if (s.do === 'select') return `await ${locate(s.testId, contract)}.selectOption(${value});`;
   return s.do === 'menu' ? 'await openMenu(page);' : 'await page.reload();';
 }
 
 /** One case as Playwright code. "broken" leaves out one line, or makes one check expect something wrong. */
-function testCode(c, title, broken = {}) {
-  const lines = [...c.steps, ...c.expected.map((e) => ({ ...e, do: 'expect' }))]
-    .map((s, i) => (i === broken.without ? null : `  ${stepCode(s, i === broken.wrong)}`)).filter(Boolean);
-  return `test(${quote(title)}, async (${STARTS.get(c.start)}) => {\n${lines.join('\n')}\n});\n`;
+function testCode(c, title, contract, broken = {}) {
+  const steps = [...c.steps, ...c.expected.map((e) => ({ ...e, do: 'expect' }))];
+  const lines = steps.map((s, i) => (i === broken.without ? null : `  ${stepCode(s, i === broken.wrong, contract)}`)).filter(Boolean);
+  const pages = new Set(steps.filter((s, i) => s.testId && i !== broken.without).map((s) => contract.get(s.testId).page));
+  const objects = [...pages].map((p) => `  const ${variable(p)} = new ${p}(page);\n`).join('');
+  return `test(${quote(title)}, async (${STARTS.get(c.start)}) => {\n${objects}${objects && '\n'}${lines.join('\n')}\n});\n`;
 }
 
-function fileCode(header, fixtures, tests) {
+/** A whole test file. "up" leads from its folder to the project folder. */
+function fileCode(header, up, tests) {
   const body = tests.join('\n');
   const names = ['expect', 'open', 'openMenu', 'test', 'users'].filter((n) => new RegExp(`\\b${n}[(.]`).test(body));
-  return `${header}\nimport { ${names.join(', ')} } from '${fixtures}';\n\n${body}`;
+  const pages = new Set([...body.matchAll(/^ {2}const \w+ = new (\w+)\(page\);$/gm)].map((m) => m[1]));
+  const imports = [...pages].sort().map((p) => `import { ${p} } from '${up}/pages/${p}';\n`).join('');
+  return `${header}\nimport { ${names.join(', ')} } from '${up}/fixtures';\n${imports}\n${body}`;
 }
 
 /** The test file for one area. The same cases always give the same text. */
-export function specCode(area, cases) {
+export function specCode(area, cases, contract) {
   return fileCode(`// Generated from cases/${area}.json by: npm run generate. Do not edit; change the case instead.`,
-    '../fixtures', cases.map((c) => testCode(c, `${c.id} [${c.rule}] ${c.title}`)));
+    '..', cases.map((c) => testCode(c, `${c.id} [${c.rule}] ${c.title}`, contract)));
 }
 
 /** Every deliberately broken version of a case, and the case itself. All but the original must fail. */
@@ -139,5 +151,5 @@ export function variants(c) {
   return out.map((v) => ({ ...v, id: c.id }));
 }
 
-export const variantsCode = (cases) => fileCode('// Written by scripts/prove.mjs. Broken on purpose.', '../../fixtures',
-  cases.flatMap((c) => variants(c).map((v) => testCode(c, v.title, v.broken))));
+export const variantsCode = (cases, contract) => fileCode('// Written by scripts/prove.mjs. Broken on purpose.', '../..',
+  cases.flatMap((c) => variants(c).map((v) => testCode(c, v.title, contract, v.broken))));

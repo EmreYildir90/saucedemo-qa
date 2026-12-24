@@ -1,11 +1,15 @@
 /**
- * The only module a spec may import. It owns navigation, sign-in and credentials, so specs contain
- * nothing but steps and assertions.
+ * Navigation, sign-in and credentials, so specs contain nothing but steps and assertions. Besides this
+ * module a spec may import only the page classes in pages/.
  *
  * Isolation: Playwright gives each test a new browser context, and SauceDemo keeps the session and
  * the cart inside that context. Tests therefore never see each other's cart.
  */
 import { test as base, expect, type Page } from '@playwright/test';
+import { Header } from './pages/Header';
+import { InventoryPage } from './pages/InventoryPage';
+import { LoginPage } from './pages/LoginPage';
+import { SideMenu } from './pages/SideMenu';
 
 export { expect };
 export type { Page };
@@ -37,15 +41,16 @@ export const users = {
  */
 export async function open(page: Page, path: string): Promise<void> {
   await page.goto(path);
-  await expect(page.getByTestId('login-container').or(page.getByTestId('header-container'))).toBeVisible();
+  await expect(new LoginPage(page).loginContainer.or(new Header(page).headerContainer)).toBeVisible();
 }
 
 /** Open the login page, fill in the form and submit it. Makes no claim about the outcome. */
 export async function submitLogin(page: Page, user: User): Promise<void> {
+  const loginPage = new LoginPage(page);
   await open(page, '/');
-  await page.getByTestId('username').fill(user.username);
-  await page.getByTestId('password').fill(user.password);
-  await page.getByTestId('login-button').click();
+  await loginPage.username.fill(user.username);
+  await loginPage.password.fill(user.password);
+  await loginPage.loginButton.click();
 }
 
 /**
@@ -53,8 +58,8 @@ export async function submitLogin(page: Page, user: User): Promise<void> {
  * so an ordinary click is refused; force sends the click to that position and the button gets it.
  */
 export async function openMenu(page: Page): Promise<void> {
-  await page.getByTestId('open-menu').click({ force: true });
-  await expect(page.getByTestId('logout-sidebar-link')).toBeInViewport();
+  await new Header(page).openMenu.click({ force: true });
+  await expect(new SideMenu(page).logoutSidebarLink).toBeInViewport();
 }
 
 interface Fixtures {
@@ -65,7 +70,7 @@ interface Fixtures {
 export const test = base.extend<Fixtures>({
   shopper: async ({ page }, use) => {
     await submitLogin(page, users.standard);
-    await expect(page.getByTestId('inventory-list')).toBeVisible();
+    await expect(new InventoryPage(page).inventoryList).toBeVisible();
     await use(page);
   },
 });

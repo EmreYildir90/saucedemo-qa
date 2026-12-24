@@ -2,14 +2,15 @@
 /**
  * PreToolUse guard: decides on every agent tool call before it runs.
  * Input: the call as JSON on stdin. Exit 0 lets it run; exit 2 stops it and shows the agent the reason.
- * Every decision is appended to artifacts/hooks.log as an ALLOW or BLOCK line.
+ * For a Jira write it also answers whether a person must confirm the call.
+ * Every decision is appended to artifacts/hooks.log as an ALLOW, ASK or BLOCK line.
  *
  * Strict mode (the default) allows what is listed below and blocks everything else.
  * Maintenance mode is for changing the framework itself. A person turns it on before starting Claude, by setting
  * QA_MAINTAINER=1 in the terminal. It blocks known-bad commands only, so it is a net against mistakes.
  * Neither mode is a sandbox: a bug in this file, or in a command it allows, is still a way through.
  */
-import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 
@@ -23,7 +24,7 @@ const COMMANDS = [
   /^npm run (?:--silent )?(?:doctor|gate|lint|typecheck|scan|trace|generate|generate:check|drafts|lock|heal:check|triage|test:checks|test:smoke|test|prove|check)$/,
   /^npm test$/,
   /^npm (?:run (?:--silent )?)?test -- tests\/(?:smoke\/)?[a-z][a-z0-9-]*\.spec\.ts$/,
-  /^npm run (?:--silent )?prove -- [a-z][a-z0-9-]*$/,
+  /^npm run (?:--silent )?(?:prove|story) -- [a-z][a-z0-9-]*$/,
   /^git status(?: (?:-s|-sb|--short))?$/,
   /^git log(?: --oneline)?(?: -\d{1,3})?$/,
   /^git diff(?: --(?:stat|name-only|staged))?$/,
@@ -77,9 +78,9 @@ function envFile(target) {
 // ---------- Jira: the same limits in both modes ----------
 
 const JIRA = new Set(['getAccessibleAtlassianResources', 'getJiraIssue', 'listJiraIssueComments',
-  'searchJiraIssuesUsingJql', 'discover', 'executeRead', 'createJiraIssue', 'addOrEditJiraIssueComment']);
+  'searchJiraIssuesUsingJql', 'discover', 'executeRead', 'createJiraIssue', 'addOrEditJiraIssueComment', 'executeWrite']);
 
-/** Jira writes are limited to new Bugs and Test Cases in our project, and new comments there. */
+/** Jira writes are limited to new Bugs and Test Cases in our project, and new comments and links there. */
 function jiraProblem(name, input) {
   if (!JIRA.has(name)) return 'that Atlassian tool is not allowed';
   if (name === 'createJiraIssue') {
@@ -91,13 +92,41 @@ function jiraProblem(name, input) {
     if (input.commentId !== undefined) return 'comments may be added, not edited';
     if (!/(^|\/)SDQA-\d+$/.test(String(input.issueIdOrKey))) return 'comments may only be added in SDQA';
   }
+  // executeWrite can run any Atlassian write, so exactly one of them is let through.
+  if (name === 'executeWrite') {
+    const link = input.inputs ?? {};
+    if (input.name !== 'createJiraIssueLink') return 'executeWrite may only create a link between Jira issues';
+    if (!onlyKeys(link, ['cloudId', 'linkType', 'inwardIssue', 'outwardIssue']) || link.linkType !== 'Relates') return 'a link must be a plain "Relates" link';
+    if (![link.inwardIssue, link.outwardIssue].every((key) => /^SDQA-\d+$/.test(String(key)))) return 'links may only join two SDQA issues';
+  }
   return null;
 }
+
+/** Who decides about a Jira write that is within the limits: 'allow' needs nobody, 'ask' needs a person. */
+function jiraDecision(name, input) {
+  if (name === 'executeWrite') return 'allow';
+  if (name === 'createJiraIssue') return isApprovedCase(input) ? 'allow' : 'ask';
+  return name === 'addOrEditJiraIssueComment' ? 'ask' : null;
+}
+
+/** Is this Test Case the copy of a case that a person approved? Then it was confirmed already. */
+function isApprovedCase(input) {
+  if (input.issueType !== 'Test Case' || !onlyKeys(input, ['cloudId', 'projectKey', 'issueType', 'summary', 'labels', 'contentFormat', 'description'])) return false;
+  try {
+    const dir = join(root, 'cases');
+    const cases = readdirSync(dir).filter((f) => f.endsWith('.json')).flatMap((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')));
+    return cases.some((c) => input.summary === `${c.id} [${c.rule}] ${c.title}` && JSON.stringify(input.labels) === JSON.stringify([c.id]));
+  } catch {
+    return false; // unreadable cases: let the person decide
+  }
+}
+
+const onlyKeys = (object, allowed) => Object.keys(object).every((key) => allowed.includes(key));
 
 // ---------- Maintenance mode: what stays blocked ----------
 
 /** Ground truth and checkers. People change these; agents read them. */
-const PROTECTED = ['PRD.md', 'AGENTS.md', 'CLAUDE.md', 'contract/', 'cases/', 'tests/', 'fixtures.ts', 'scripts/', 'hooks/', '.claude/', '.github/',
+const PROTECTED = ['PRD.md', 'AGENTS.md', 'CLAUDE.md', 'contract/', 'cases/', 'pages/', 'tests/', 'fixtures.ts', 'scripts/', 'hooks/', '.claude/', '.github/',
   'package.json', 'package-lock.json', 'playwright.config.ts', 'eslint.config.js', 'tsconfig.json', '.env.example', 'artifacts/hooks.log'];
 
 const START = String.raw`(?:^|[;&|(\n]|\s)`;
@@ -148,20 +177,26 @@ function decide(tool, input) {
 let tool = 'unknown';
 let target = '';
 let reason;
+let decision = null;
 try {
   const call = JSON.parse(readFileSync(0, 'utf8'));
   const input = call.tool_input ?? {};
   tool = String(call.tool_name ?? 'unknown');
   target = String(input.command ?? input.file_path ?? input.notebook_path ?? input.path ?? '');
   reason = decide(tool, input);
+  if (!reason && tool.startsWith('mcp__atlassian__')) decision = jiraDecision(tool.slice('mcp__atlassian__'.length), input);
 } catch (err) {
   reason = `the tool call could not be read (${err.message})`; // fail closed
 }
 
 const oneLine = target.replace(/\s+/g, ' ').slice(0, 160);
 mkdirSync(join(root, 'artifacts'), { recursive: true });
-appendFileSync(join(root, 'artifacts', 'hooks.log'), `${new Date().toISOString()} ${reason ? 'BLOCK' : 'ALLOW'} tool=${tool} target=${JSON.stringify(oneLine)}${maintenance ? ' mode=maintenance' : ''}${reason ? ` reason=${JSON.stringify(reason)}` : ''}\n`);
+appendFileSync(join(root, 'artifacts', 'hooks.log'), `${new Date().toISOString()} ${reason ? 'BLOCK' : decision === 'ask' ? 'ASK' : 'ALLOW'} tool=${tool} target=${JSON.stringify(oneLine)}${maintenance ? ' mode=maintenance' : ''}${reason ? ` reason=${JSON.stringify(reason)}` : ''}\n`);
 if (reason) {
   process.stderr.write(`BLOCKED by hooks/guard.mjs: ${reason}.\n`);
   process.exit(2);
+}
+if (decision) {
+  const permissionDecisionReason = decision === 'ask' ? 'A person confirms this Jira write.' : 'Within the Jira limits of hooks/guard.mjs.';
+  console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: decision, permissionDecisionReason } }));
 }

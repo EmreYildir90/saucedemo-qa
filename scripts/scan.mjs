@@ -1,39 +1,35 @@
 #!/usr/bin/env node
 /**
  * Spec scanner. Run: npm run scan
- * Reads the code without running it and fails on fixed waits, selectors outside the contract, hidden
+ * Reads the code without running it and fails on fixed waits, elements outside the page classes, hidden
  * tests, tests that cite no PRD rule, and passwords written into files.
  */
 import { join } from 'node:path';
 import { existsSync, readdirSync, statSync } from 'node:fs';
-import { contractIds, finish, prdRules, projectRoot, read, show, testFiles } from './lib/sources.mjs';
+import { contractProblems, finish, prdRules, projectRoot, read, readContract, show, testFiles } from './lib/sources.mjs';
 import { parseSpec } from './lib/spec-ast.mjs';
 
 const root = projectRoot();
-const problems = [];
+const problems = contractProblems(root);
 const rules = prdRules(root);
-const contract = contractIds(root);
+const contract = readContract(root);
 if (!rules.size) problems.push('PRD.md: no rules found');
-if (!contract.size) problems.push('contract/contract.md: no selectors found');
 
 const WAITS = new Map([
   ['waitForTimeout', 'fixed wait'],
   ['setTimeout', 'fixed wait'],
   ['waitForSelector', 'use a web-first expect() instead'],
 ]);
-const SELECTORS = new Set(['locator', 'frameLocator', '$', '$$', '$eval', '$$eval', 'evaluate', 'evaluateAll', 'evaluateHandle',
+const SELECTORS = new Set(['getByTestId', 'locator', 'frameLocator', '$', '$$', '$eval', '$$eval', 'evaluate', 'evaluateAll', 'evaluateHandle',
   'getByRole', 'getByText', 'getByLabel', 'getByPlaceholder', 'getByAltText', 'getByTitle']);
 
 function checkCommon(spec, name) {
   for (const { name: call, line, args } of spec.calls) {
     if (WAITS.has(call)) problems.push(`${name}:${line} ${call}(): ${WAITS.get(call)}`);
     if (args.includes('networkidle')) problems.push(`${name}:${line} networkidle: wait for something visible instead`);
-    if (SELECTORS.has(call)) problems.push(`${name}:${line} ${call}(): select only with getByTestId('<contract id>')`);
+    if (SELECTORS.has(call)) problems.push(`${name}:${line} ${call}(): use a page class from pages/, such as loginPage.loginButton`);
   }
-  for (const { id, line } of spec.ids) {
-    if (id === undefined) problems.push(`${name}:${line} getByTestId() needs a literal ID so it can be checked`);
-    else if (!contract.has(id)) problems.push(`${name}:${line} "${id}" is not in contract/contract.md`);
-  }
+  for (const { what, name: element, line } of spec.elements) if (!element) problems.push(`${name}:${line} ${what} is not in contract/contract.md`);
 }
 
 const files = testFiles(root);
@@ -46,10 +42,10 @@ const titles = new Map();
 let tests = 0;
 for (const file of files) {
   const name = show(root, file);
-  const spec = parseSpec(file);
+  const spec = parseSpec(file, contract);
   checkCommon(spec, name);
   for (const { from, line } of spec.imports) {
-    if (!/^(\.\.\/)+fixtures$/.test(from)) problems.push(`${name}:${line} imports "${from}": a spec may import only the fixtures`);
+    if (!/^(\.\.\/)+(fixtures|pages\/[A-Za-z0-9]+)$/.test(from)) problems.push(`${name}:${line} imports "${from}": a spec may import only the fixtures and page classes`);
   }
   for (const { name: call, line } of spec.calls) if (call === 'goto') problems.push(`${name}:${line} goto(): navigate with open(page, path)`);
   for (const { name: used, line } of spec.machine) problems.push(`${name}:${line} a spec may not use ${used}`);
@@ -67,7 +63,7 @@ for (const file of files) {
   }
 }
 if (!tests) problems.push('tests/: no tests found');
-if (read(join(root, 'fixtures.ts'))) checkCommon(parseSpec(join(root, 'fixtures.ts')), 'fixtures.ts');
+if (read(join(root, 'fixtures.ts'))) checkCommon(parseSpec(join(root, 'fixtures.ts'), contract), 'fixtures.ts');
 
 // Passwords belong in .env.example (public demo values) and .env. The value itself is never printed.
 const secrets = [...read(join(root, '.env.example')).matchAll(/^(\w*(?:PASSWORD|SECRET|TOKEN)\w*)=(\S+)/gm)];
@@ -81,4 +77,4 @@ const SKIP = new Set(['node_modules', 'artifacts', 'playwright-report', 'test-re
   }
 })(root);
 
-finish('scan', problems, `${tests} tests in ${files.length} files, ${contract.size} contract selectors, ${rules.size} rules`);
+finish('scan', problems, `${tests} tests in ${files.length} files, ${contract.size} contract elements, ${rules.size} rules`);

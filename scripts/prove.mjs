@@ -10,7 +10,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { caseFiles, contractIds, finish, projectRoot, read } from './lib/sources.mjs';
+import { caseFiles, finish, projectRoot, read, readContract } from './lib/sources.mjs';
 import { caseProblems, describe, variants, variantsCode } from './lib/steps.mjs';
 
 /** What the results say about the tests. "results" maps a title to { status, error }. */
@@ -41,7 +41,7 @@ function readResults(file) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = projectRoot();
   const only = process.argv[2]?.startsWith('--') ? undefined : process.argv[2];
-  const contract = contractIds(root);
+  const contract = readContract(root);
   const files = caseFiles(root).filter((f) => !only || f.area === only);
   if (only && !files.length) finish('prove', [`cases/${only}.json does not exist`], '');
   const bad = files.flatMap((f) => [...(f.error ? [`${f.file} ${f.error}`] : []), ...f.cases.flatMap((c) => caseProblems(c, contract).map((p) => `${f.file} ${c.id}: ${p}`))]);
@@ -53,7 +53,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const run = new Date().toISOString().replace(/[:.]/g, '-');
   const dir = join(root, 'artifacts', `prove-${run}`);
   mkdirSync(dir, { recursive: true });
-  for (const f of files) if (f.cases.length) writeFileSync(join(dir, `${f.area}.spec.ts`), variantsCode(f.cases));
+  for (const f of files) if (f.cases.length) writeFileSync(join(dir, `${f.area}.spec.ts`), variantsCode(f.cases, contract));
 
   const all = cases.flatMap(variants);
   console.log(`prove: trying ${all.length} versions of ${cases.length} cases...`);

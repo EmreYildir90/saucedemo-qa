@@ -55,18 +55,34 @@ test('review and lock save refuse to run without a person', async () => {
   assert.equal((await run('lock.mjs', root, 'save')).code, 2);
 });
 
-test('heal check allows a repaired ID and rejects a changed assertion', async () => {
+test('heal check shows a changed ID and rejects any other change', async () => {
   const root = project();
-  const spec = join(root, 'tests', 'cart.spec.ts');
-  const original = readFileSync(spec, 'utf8');
+  const contract = join(root, 'contract', 'contract.md');
+  const original = readFileSync(contract, 'utf8');
+  const check = () => run('heal.mjs', root, 'check');
   assert.equal((await run('heal.mjs', root, 'drill', 'cart')).code, 0);
-  assert.equal((await run('heal.mjs', root, 'check')).code, 1);
-  writeFileSync(spec, original);
-  assert.equal((await run('heal.mjs', root, 'check')).code, 0);
-  writeFileSync(spec, original.replace("toHaveText('2')", "toHaveText('3')"));
-  const r = await run('heal.mjs', root, 'check');
+  const drilled = await check();
+  assert.equal(drilled.code, 0, drilled.out);
+  assert.match(drilled.out, /changed shopping-cart-link: "shopping-cart-link" -> "shopping-cart-link-old"/);
+  writeFileSync(contract, original);
+  assert.match((await check()).out, /everything matches the snapshot/);
+  writeFileSync(contract, original.replace('| `title` |', '| `heading` |'));
+  assert.match((await check()).out, /contract\.md:\d+ changed something other than an ID/);
+  writeFileSync(contract, original);
+  const spec = join(root, 'tests', 'cart.spec.ts');
+  writeFileSync(spec, readFileSync(spec, 'utf8').replace("toHaveText('2')", "toHaveText('3')"));
+  const r = await check();
   assert.equal(r.code, 1, r.out);
-  assert.match(r.out, /changed something other than a test ID/);
+  assert.match(r.out, /tests\/cart\.spec\.ts:\d+ changed something other than an ID/);
+});
+
+test('story stops before any test runs when the area or its cases are wrong', async () => {
+  const root = project();
+  assert.match((await run('story.mjs', root, 'nothere')).out, /name an area that has approved cases/);
+  const r = await run('story.mjs', root, 'cart'); // the frozen sample cases hold plain steps
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /stopped at: write the tests/);
+  assert.doesNotMatch(r.out, /story: check the tests/);
 });
 
 test('triage tells a wrong value from a missing element', async () => {
@@ -99,7 +115,7 @@ for (const [what, line, message] of [
   test(`scan rejects ${what} in a spec`, async () => {
     const root = project();
     const spec = join(root, 'tests', 'cart.spec.ts');
-    const badge = "await expect(page.getByTestId('shopping-cart-badge')).toHaveText('2');";
+    const badge = "await expect(header.shoppingCartBadge).toHaveText('2');";
     const before = readFileSync(spec, 'utf8');
     assert.ok(before.includes(badge));
     writeFileSync(spec, before.replace(badge, () => `${badge}\n  ${line}`));

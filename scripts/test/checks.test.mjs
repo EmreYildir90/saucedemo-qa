@@ -43,7 +43,7 @@ async function runOn(script, file, from, to) {
 }
 
 const CART = 'tests/cart.spec.ts';
-const EXPECT_BADGE = "await expect(page.getByTestId('shopping-cart-badge')).toHaveText('2');";
+const EXPECT_BADGE = "await expect(header.shoppingCartBadge).toHaveText('2');";
 const insert = (line) => `${EXPECT_BADGE}\n  ${line}`;
 
 describe('scan', { concurrency: 4 }, () => {
@@ -52,11 +52,13 @@ describe('scan', { concurrency: 4 }, () => {
     ['a fixed wait', insert('await page.waitForTimeout(500);'), /waitForTimeout\(\): fixed wait/],
     ['a wait hidden behind brackets', insert("await page['waitForTimeout'](500);"), /waitForTimeout\(\): fixed wait/],
     ['networkidle', insert("await page.waitForLoadState('networkidle');"), /networkidle/],
-    ['a CSS selector', insert("await page.locator('.btn').click();"), /locator\(\): select only/],
-    ['a role selector', insert("await page.getByRole('button').click();"), /getByRole\(\): select only/],
-    ['an invented test ID', insert("await page.getByTestId('cart-magic').click();"), /"cart-magic" is not in contract/],
-    ['the attribute name used as an ID', insert("await page.getByTestId('data-test').click();"), /"data-test" is not in contract/],
-    ['a computed test ID', insert("const id = ['title'].join(''); await page.getByTestId(id).click();"), /needs a literal ID/],
+    ['a CSS selector', insert("await page.locator('.btn').click();"), /locator\(\): use a page class/],
+    ['a role selector', insert("await page.getByRole('button').click();"), /getByRole\(\): use a page class/],
+    ['an ID that bypasses the page classes', insert("await page.getByTestId('title').click();"), /getByTestId\(\): use a page class/],
+    ['an invented element', insert('await header.cartMagic.click();'), /Header\.cartMagic is not in contract/],
+    ['an invented element on a new page object', insert('await new Header(page).cartMagic.click();'), /Header\.cartMagic is not in contract/],
+    ['a computed element', insert("const key = 'title' as const; await header[key].click();"), /Header\.\? is not in contract/],
+    ['parts taken out of a page object', insert('const { title } = new Header(page); await title.click();'), /parts taken out of Header/],
     ['access to the machine', insert('console.log(process.env.HOME);'), /a spec may not use process/],
     ['page.goto', insert("await page.goto('/');"), /navigate with open/],
   ]) {
@@ -71,6 +73,9 @@ describe('scan', { concurrency: 4 }, () => {
     ['a rule the PRD does not have', CART, 'SD-CART-01 [CART-1]', 'SD-CART-01 [CART-99]', /CART-99, which is not in PRD/],
     ['a skipped test', CART, "test('SD-CART-01", "test.skip('SD-CART-01", /test\.skip hides failures/],
     ['a foreign import', CART, "'../fixtures'", "'@playwright/test'", /may import only the fixtures/],
+    ['a foreign file next to the page classes', CART, "'../pages/Header'", "'../pages/../scripts/x'", /may import only the fixtures/],
+    ['a repeated ID in the contract', 'contract/contract.md', '| `title` | `title` |', '| `title` | `error` |', /the ID "error" is used twice/],
+    ['a raw test ID in the fixtures', 'fixtures.ts', 'new InventoryPage(page).inventoryList', "page.getByTestId('inventory-list')", /fixtures\.ts:\d+ getByTestId/],
     ['a fixed wait in the fixtures', 'fixtures.ts', 'await page.goto(path);', 'await page.goto(path); await page.waitForTimeout(1);', /fixtures\.ts:\d+ waitForTimeout/],
   ]) {
     test(`rejects ${what}`, async () => {
@@ -81,7 +86,7 @@ describe('scan', { concurrency: 4 }, () => {
   }
   test('rejects a password in a spec without printing it', async () => {
     const password = readFileSync(join(REPO, '.env.example'), 'utf8').match(/^SAUCE_PASSWORD=(\S+)/m)[1];
-    const r = await runOn('scan.mjs', CART, EXPECT_BADGE, insert(`await page.getByTestId('password').fill('${password}');`));
+    const r = await runOn('scan.mjs', CART, EXPECT_BADGE, insert(`await header.title.fill('${password}');`));
     assert.equal(r.code, 1, r.out);
     assert.match(r.out, /contains the value of SAUCE_PASSWORD/);
     assert.ok(!r.out.includes(password));
@@ -123,26 +128,42 @@ test('doctor fails, with the fix, when the project is not set up', async () => {
   assert.match(r.out, /FAIL {2}Guard hook works/);
 });
 
-test('guard limits the Atlassian tools', async () => {
-  const env = { ...process.env, CLAUDE_PROJECT_DIR: tempDir(), QA_MAINTAINER: '' };
+test('guard limits the Atlassian tools, and asks a person where one must decide', async () => {
+  const root = tempDir();
+  cpSync(join(SAMPLE, 'cases'), join(root, 'cases'), { recursive: true });
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: root, QA_MAINTAINER: '' };
+  const [approved] = JSON.parse(readFileSync(join(SAMPLE, 'cases', 'cart.json'), 'utf8'));
+  const testCase = { projectKey: 'SDQA', issueType: 'Test Case', summary: `${approved.id} [${approved.rule}] ${approved.title}`, labels: [approved.id] };
+  const link = (inputs, name = 'createJiraIssueLink') => ({ name, cloudId: 'x', inputs: { linkType: 'Relates', inwardIssue: 'SDQA-6', outwardIssue: 'SDQA-5', ...inputs } });
   const bug = { projectKey: 'SDQA', issueType: 'Bug', summary: 'x' };
-  for (const [code, name, input = {}] of [
+  for (const [code, name, input = {}, decision = ''] of [
     [0, 'getJiraIssue'],
-    [0, 'createJiraIssue', bug],
-    [0, 'createJiraIssue', { ...bug, issueType: 'Test Case' }],
+    [0, 'createJiraIssue', bug, 'ask'],
+    [0, 'createJiraIssue', testCase, 'allow'],
+    [0, 'createJiraIssue', { ...testCase, summary: `${testCase.summary}!` }, 'ask'],
+    [0, 'createJiraIssue', { ...testCase, labels: ['SD-CART-02'] }, 'ask'],
+    [0, 'createJiraIssue', { ...testCase, assignee: { name: 'x' } }, 'ask'],
+    [0, 'createJiraIssue', { ...testCase, issueType: 'Bug' }, 'ask'],
     [2, 'createJiraIssue', { ...bug, issueType: 'Story' }],
     [2, 'createJiraIssue', { ...bug, projectKey: 'OTHER' }],
     [2, 'createJiraIssue', { ...bug, fields: [] }],
-    [0, 'addOrEditJiraIssueComment', { issueIdOrKey: 'SDQA-5' }],
+    [0, 'addOrEditJiraIssueComment', { issueIdOrKey: 'SDQA-5' }, 'ask'],
     [2, 'addOrEditJiraIssueComment', { issueIdOrKey: 'SDQA-5', commentId: '1' }],
     [2, 'addOrEditJiraIssueComment', { issueIdOrKey: 'OTHER-1' }],
     [2, 'editJiraIssue'],
     [2, 'transitionJiraIssue'],
+    [0, 'executeWrite', link(), 'allow'],
     [2, 'executeWrite'],
+    [2, 'executeWrite', link({}, 'editJiraIssue')],
+    [2, 'executeWrite', link({ outwardIssue: 'OTHER-1' })],
+    [2, 'executeWrite', link({ inwardIssue: undefined })],
+    [2, 'executeWrite', link({ linkType: 'Blocks' })],
+    [2, 'executeWrite', link({ comment: 'x' })],
     [2, 'executeDestructive'],
   ]) {
     const r = await node(['hooks/guard.mjs'], { input: JSON.stringify({ tool_name: `mcp__atlassian__${name}`, tool_input: input }), env });
     assert.equal(r.code, code, `${name}: ${r.out}`);
+    if (!code) assert.equal(r.out && JSON.parse(r.out).hookSpecificOutput.permissionDecision, decision, `${name} ${JSON.stringify(input)}`);
   }
 });
 

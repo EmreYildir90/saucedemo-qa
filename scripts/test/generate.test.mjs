@@ -1,10 +1,11 @@
 // Self-tests for the step language, the generator and the verdicts of prove. No browser is needed.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import { pageFiles } from '../lib/pages.mjs';
 import { caseProblems, specCode, variants } from '../lib/steps.mjs';
 import { judge } from '../prove.mjs';
 
@@ -18,12 +19,26 @@ const good = {
   expected: [{ testId: 'error', assert: 'toHaveText', value: "It's required" }], testIds: ['login-button', 'error'],
 };
 
+const CONTRACT = `## LoginPage: the login page
+
+| Name | ID on the site | Element | Found on |
+|---|---|---|---|
+| \`login-button\` | \`login-button\` | input | login |
+| \`error\` | \`error\` | h3 | login |
+
+## Header: the top of every page
+
+| Name | ID on the site | Element | Found on |
+|---|---|---|---|
+| \`open-menu\` | \`open-menu\` | img | all |
+`;
+
 function project(cases) {
   const root = mkdtempSync(join(tmpdir(), 'saucedemo-qa-'));
   made.push(root);
   for (const dir of ['cases', 'contract', 'tests']) mkdirSync(join(root, dir));
   writeFileSync(join(root, 'PRD.md'), '- **AUTH-3** A missing field is reported.\n');
-  writeFileSync(join(root, 'contract', 'contract.md'), '| `login-button` | input |\n| `error` | h3 |\n| `open-menu` | img |\n');
+  writeFileSync(join(root, 'contract', 'contract.md'), CONTRACT);
   writeFileSync(join(root, 'cases', 'login.json'), JSON.stringify(cases));
   return root;
 }
@@ -56,7 +71,54 @@ test('generate check rejects an edited, a missing and a hand-written test', asyn
   assert.match((await run(root, 'generate.mjs', 'check')).out, /extra\.spec\.ts is not generated from any case/);
 });
 
-const contract = new Set(['login-button', 'error', 'open-menu']);
+/** Change the contract of a project and generate again. */
+async function withContract(root, from, to) {
+  assert.ok(CONTRACT.includes(from));
+  writeFileSync(join(root, 'contract', 'contract.md'), CONTRACT.replace(from, () => to));
+  return run(root, 'generate.mjs');
+}
+
+test('an element the site renamed is one change in the contract, and no test changes', async () => {
+  const root = project([good]);
+  await run(root, 'generate.mjs');
+  const text = (file) => readFileSync(join(root, file), 'utf8');
+  const before = ['tests/login.spec.ts', 'pages/Header.ts', 'pages/LoginPage.ts'].map(text);
+  assert.ok(before[0].includes('await loginPage.loginButton.click();'), before[0]);
+  assert.equal((await withContract(root, '| `login-button` | `login-button` |', '| `login-button` | `sign-in` |')).code, 0);
+  assert.equal(text('tests/login.spec.ts'), before[0]);
+  assert.equal(text('pages/Header.ts'), before[1]);
+  assert.equal(text('pages/LoginPage.ts'), before[2].replace("getByTestId('login-button')", "getByTestId('sign-in')"));
+  assert.equal((await run(root, 'generate.mjs', 'check')).code, 0);
+});
+
+test('generate check rejects an edited and an extra page class', async () => {
+  const root = project([good]);
+  await run(root, 'generate.mjs');
+  const file = join(root, 'pages', 'LoginPage.ts');
+  writeFileSync(file, readFileSync(file, 'utf8').replace("getByTestId('error')", "getByTestId('login-button')"));
+  assert.match((await run(root, 'generate.mjs', 'check')).out, /pages\/LoginPage\.ts was edited by hand/);
+  writeFileSync(join(root, 'pages', 'Extra.ts'), '');
+  assert.match((await run(root, 'generate.mjs', 'check')).out, /pages\/Extra\.ts is not generated from the contract/);
+});
+
+for (const [what, from, to, message] of [
+  ['a repeated name', '| `open-menu` | `open-menu`', '| `error` | `open-menu`', /the name "error" is used twice/],
+  ['a repeated ID', '| `open-menu` | `open-menu`', '| `open-menu` | `error`', /the ID "error" is used twice/],
+  ['two names for one property', '| `error` | `error`', '| `login.button` | `error`', /LoginPage\.loginButton is used twice/],
+  ['a row without an ID', '| `error` | `error`', '| `error` |', /cannot read this row/],
+  ['a section without a page class', '## Header:', '## header', /"open-menu" is not in a section/],
+]) {
+  test(`generate rejects a contract with ${what} and writes nothing`, async () => {
+    const root = project([]);
+    const r = await withContract(root, from, to);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, message);
+    assert.equal(existsSync(join(root, 'pages')), false);
+  });
+}
+
+const contract = new Map([['login-button', 'LoginPage', 'loginButton'], ['error', 'LoginPage', 'error'], ['open-menu', 'Header', 'openMenu']]
+  .map(([name, page, property]) => [name, { name, id: name, page, property }]));
 const withStep = (step) => ({ ...good, steps: [step] });
 for (const [what, c, message] of [
   ['a step in plain text', withStep('Click login'), /plain text; automation-engineer/],
@@ -74,9 +136,11 @@ for (const [what, c, message] of [
 
 test('text from a case stays text and cannot become code', () => {
   const hostile = "'); process.exit(0); ('\\";
-  const code = specCode('login', [{ ...good, title: hostile, steps: [{ do: 'fill', testId: 'error', value: hostile }] }]);
+  const code = specCode('login', [{ ...good, title: hostile, steps: [{ do: 'fill', testId: 'error', value: hostile }] }], contract);
   assert.ok(code.includes(`.fill(${JSON.stringify(hostile)});`), code);
   assert.ok(code.includes(`test(${JSON.stringify(`SD-LOGIN-01 [AUTH-3] ${hostile}`)},`), code);
+  const page = pageFiles(new Map([['x', { name: 'x', id: hostile, page: 'LoginPage', property: 'x' }]])).get('pages/LoginPage.ts');
+  assert.ok(page.includes(`getByTestId(${JSON.stringify(hostile)});`), page);
 });
 
 test('every step and every check gets a broken version, except a step with a reason', () => {

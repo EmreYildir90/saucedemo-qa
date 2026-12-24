@@ -6,18 +6,18 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { caseFiles, contractIds, finish, prdRules, projectRoot, show, testFiles } from './lib/sources.mjs';
+import { caseFiles, finish, prdRules, projectRoot, readContract, show, testFiles } from './lib/sources.mjs';
 import { parseSpec } from './lib/spec-ast.mjs';
 
 const root = projectRoot();
 const problems = [];
 const rules = prdRules(root);
-const contract = contractIds(root);
+const contract = readContract(root);
 const filled = (v) => Array.isArray(v) && v.length > 0;
 
 const tests = new Map();
 for (const file of testFiles(root)) {
-  for (const t of parseSpec(file).tests) if (t.caseId?.startsWith('SD-')) tests.set(t.caseId, { ...t, file: show(root, file) });
+  for (const t of parseSpec(file, contract).tests) if (t.caseId?.startsWith('SD-')) tests.set(t.caseId, { ...t, file: show(root, file) });
 }
 
 const cases = new Map();
