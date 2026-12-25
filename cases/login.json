@@ -1,0 +1,347 @@
+[
+  {
+    "id": "SD-LOGIN-01",
+    "area": "login",
+    "rule": "AUTH-1",
+    "title": "the login page shows the username field, the password field and the Login button",
+    "given": [
+      "a visitor with an empty browser"
+    ],
+    "start": "visitor",
+    "steps": [
+      {
+        "do": "open",
+        "path": "/"
+      }
+    ],
+    "expected": [
+      {
+        "testId": "username",
+        "assert": "toBeVisible",
+        "value": null
+      },
+      {
+        "testId": "password",
+        "assert": "toBeVisible",
+        "value": null
+      },
+      {
+        "testId": "login-button",
+        "assert": "toBeVisible",
+        "value": null
+      },
+      {
+        "testId": "login-button",
+        "assert": "toHaveValue",
+        "value": "Login"
+      }
+    ],
+    "testIds": [
+      "username",
+      "password",
+      "login-button"
+    ]
+  },
+  {
+    "id": "SD-LOGIN-02",
+    "area": "login",
+    "rule": "AUTH-2",
+    "title": "a valid username and password open the products page",
+    "given": [
+      "a visitor on the login page"
+    ],
+    "start": "visitor",
+    "steps": [
+      {
+        "do": "open",
+        "path": "/"
+      },
+      {
+        "do": "fill",
+        "testId": "username",
+        "value": "$standard.username"
+      },
+      {
+        "do": "fill",
+        "testId": "password",
+        "value": "$standard.password"
+      },
+      {
+        "do": "click",
+        "testId": "login-button"
+      }
+    ],
+    "expected": [
+      {
+        "testId": null,
+        "assert": "toHaveURL",
+        "value": "/inventory.html"
+      },
+      {
+        "testId": "title",
+        "assert": "toHaveText",
+        "value": "Products"
+      }
+    ],
+    "testIds": [
+      "username",
+      "password",
+      "login-button",
+      "title"
+    ]
+  },
+  {
+    "id": "SD-LOGIN-03",
+    "area": "login",
+    "rule": "AUTH-3",
+    "title": "an empty form reports the username first",
+    "given": [
+      "a visitor on the login page"
+    ],
+    "start": "visitor",
+    "steps": [
+      {
+        "do": "open",
+        "path": "/"
+      },
+      {
+        "do": "click",
+        "testId": "login-button"
+      }
+    ],
+    "expected": [
+      {
+        "testId": "error",
+        "assert": "toHaveText",
+        "value": "Epic sadface: Username is required"
+      }
+    ],
+    "testIds": [
+      "login-button",
+      "error"
+    ]
+  },
+  {
+    "id": "SD-LOGIN-04",
+    "area": "login",
+    "rule": "AUTH-3",
+    "title": "a missing username is reported when only the password is filled in",
+    "given": [
+      "a visitor on the login page"
+    ],
+    "start": "visitor",
+    "steps": [
+      {
+        "do": "open",
+        "path": "/"
+      },
+      {
+        "do": "fill",
+        "testId": "password",
+        "value": "any-password"
+      },
+      {
+        "do": "expect",
+        "testId": "password",
+        "assert": "toHaveValue",
+        "value": "any-password"
+      },
+      {
+        "do": "click",
+        "testId": "login-button"
+      }
+    ],
+    "expected": [
+      {
+        "testId": "error",
+        "assert": "toHaveText",
+        "value": "Epic sadface: Username is required"
+      }
+    ],
+    "testIds": [
+      "password",
+      "login-button",
+      "error"
+    ]
+  },
+  {
+    "id": "SD-LOGIN-05",
+    "area": "login",
+    "rule": "AUTH-3",
+    "title": "a missing password is reported when only the username is filled in",
+    "given": [
+      "a visitor on the login page"
+    ],
+    "start": "visitor",
+    "steps": [
+      {
+        "do": "open",
+        "path": "/"
+      },
+      {
+        "do": "fill",
+        "testId": "username",
+        "value": "$standard.username"
+      },
+      {
+        "do": "click",
+        "testId": "login-button"
+      }
+    ],
+    "expected": [
+      {
+        "testId": "error",
+        "assert": "toHaveText",
+        "value": "Epic sadface: Password is required"
+      }
+    ],
+    "testIds": [
+      "username",
+      "login-button",
+      "error"
+    ]
+  },
+  {
+    "id": "SD-LOGIN-06",
+    "area": "login",
+    "rule": "AUTH-4",
+    "title": "a wrong password is refused and the visitor stays on the login page",
+    "given": [
+      "a visitor on the login page"
+    ],
+    "start": "visitor",
+    "steps": [
+      {
+        "do": "open",
+        "path": "/"
+      },
+      {
+        "do": "fill",
+        "testId": "username",
+        "value": "$standard.username"
+      },
+      {
+        "do": "fill",
+        "testId": "password",
+        "value": "not-the-real-password"
+      },
+      {
+        "do": "click",
+        "testId": "login-button"
+      }
+    ],
+    "expected": [
+      {
+        "testId": "error",
+        "assert": "toHaveText",
+        "value": "Epic sadface: Username and password do not match any user in this service"
+      },
+      {
+        "testId": null,
+        "assert": "toHaveURL",
+        "value": "/"
+      }
+    ],
+    "testIds": [
+      "username",
+      "password",
+      "login-button",
+      "error"
+    ]
+  },
+  {
+    "id": "SD-LOGIN-07",
+    "area": "login",
+    "rule": "AUTH-4",
+    "title": "an unknown username is refused with the same message as a wrong password",
+    "given": [
+      "a visitor on the login page"
+    ],
+    "start": "visitor",
+    "steps": [
+      {
+        "do": "open",
+        "path": "/"
+      },
+      {
+        "do": "fill",
+        "testId": "username",
+        "value": "no_such_user"
+      },
+      {
+        "do": "fill",
+        "testId": "password",
+        "value": "$standard.password"
+      },
+      {
+        "do": "click",
+        "testId": "login-button"
+      }
+    ],
+    "expected": [
+      {
+        "testId": "error",
+        "assert": "toHaveText",
+        "value": "Epic sadface: Username and password do not match any user in this service"
+      },
+      {
+        "testId": null,
+        "assert": "toHaveURL",
+        "value": "/"
+      }
+    ],
+    "testIds": [
+      "username",
+      "password",
+      "login-button",
+      "error"
+    ]
+  },
+  {
+    "id": "SD-LOGIN-08",
+    "area": "login",
+    "rule": "AUTH-8",
+    "title": "the close button removes a login error",
+    "given": [
+      "a visitor on the login page with a login error showing"
+    ],
+    "start": "visitor",
+    "steps": [
+      {
+        "do": "open",
+        "path": "/"
+      },
+      {
+        "do": "click",
+        "testId": "login-button"
+      },
+      {
+        "do": "expect",
+        "testId": "error",
+        "assert": "toHaveText",
+        "value": "Epic sadface: Username is required"
+      },
+      {
+        "do": "click",
+        "testId": "error-button"
+      }
+    ],
+    "expected": [
+      {
+        "testId": "error",
+        "assert": "toHaveCount",
+        "value": 0
+      },
+      {
+        "testId": "login-button",
+        "assert": "toBeVisible",
+        "value": null
+      }
+    ],
+    "testIds": [
+      "login-button",
+      "error-button",
+      "error"
+    ]
+  }
+]
