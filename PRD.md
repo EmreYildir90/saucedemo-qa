@@ -17,7 +17,7 @@ Every test case and every test cites the rule it checks by ID.
 - **AUTH-8** The close button on a login error removes the message.
 
 ## Inventory
-- **INV-1** The inventory page lists exactly these six products at these prices: Sauce Labs Backpack $29.99, Sauce Labs Bike Light $9.99, Sauce Labs Bolt T-Shirt $15.99, Sauce Labs Fleece Jacket $49.99, Sauce Labs Onesie $7.99, Test.allTheThings() T-Shirt (Red) $15.99.
+- **INV-1** The inventory page lists exactly these six products at these prices: Sauce Labs Backpack $29.99, Sauce Labs Bike Light $9.99, Sauce Labs Bolt T-Shirt $15.99, Sauce Labs Fleece Jacket $49.99, Sauce Labs Onesie $7.99, Sauce Labs T-Shirt (Red) $15.99.
 - **INV-2** Clicking a product name opens its detail page with the same name and price. `Back to products` returns to the inventory page.
 - **INV-3** `Add to cart` puts the product in the cart and the button becomes `Remove`. `Remove` takes it out and the button becomes `Add to cart` again. This works on the inventory page and on the detail page.
 
