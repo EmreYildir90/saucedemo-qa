@@ -9,7 +9,23 @@
       "Bash(npm run test:smoke)",
       "Bash(npm test)",
       "Bash(npm test -- *)",
-      "Bash(npm run check)"
+      "Bash(npm run check)",
+      "mcp__atlassian__getAccessibleAtlassianResources",
+      "mcp__atlassian__getJiraIssue",
+      "mcp__atlassian__listJiraIssueComments",
+      "mcp__atlassian__searchJiraIssuesUsingJql",
+      "mcp__atlassian__discover",
+      "mcp__atlassian__executeRead",
+      "Bash(npm run generate)",
+      "Bash(npm run generate:check)",
+      "Bash(npm run prove)",
+      "Bash(npm run prove -- *)",
+      "Bash(npm run story -- *)",
+      "Bash(npm run closure -- *)",
+      "Bash(npm run closure:check -- *)",
+      "Bash(npm run drafts)",
+      "Bash(npm run lock)",
+      "Bash(npm run triage)"
     ],
     "deny": [
       "Read(/.env)",
@@ -19,6 +35,7 @@
       "Edit(/CLAUDE.md)",
       "Edit(/contract/**)",
       "Edit(/cases/**)",
+      "Edit(/pages/**)",
       "Edit(/fixtures.ts)",
       "Edit(/scripts/**)",
       "Edit(/hooks/**)",
@@ -35,18 +52,27 @@
       "Bash(git clean *)",
       "Bash(git reset --hard*)",
       "Bash(git push*)",
-      "PowerShell(Remove-Item *)"
+      "PowerShell(Remove-Item *)",
+      "mcp__atlassian__executeDestructive",
+      "mcp__atlassian__editJiraIssue",
+      "mcp__atlassian__transitionJiraIssue",
+      "Edit(/tests/**)"
+    ],
+    "ask": [
+      "mcp__atlassian__createJiraIssue(issueType:Bug)",
+      "mcp__atlassian__addOrEditJiraIssueComment"
     ]
   },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|PowerShell|Read|Grep|Edit|Write|NotebookEdit",
+        "matcher": "*",
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/guard.mjs\"",
-            "timeout": 10
+            "command": "node \"$CLAUDE_PROJECT_DIR/hooks/guard.mjs\" || exit 2",
+            "timeout": 10,
+            "onFailure": "block"
           }
         ]
       }

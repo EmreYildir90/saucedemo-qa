@@ -28,24 +28,58 @@ function chain(node) {
 
 const isFunction = (n) => ts.isArrowFunction(n) || ts.isFunctionExpression(n) || ts.isFunctionDeclaration(n);
 
-export function parseSpec(file) {
+/** "contract" says which element a property of a page class stands for. */
+export function parseSpec(file, contract) {
+  const elements = new Map([...contract].map(([name, l]) => [`${l.page}.${l.property}`, name]));
+  const pageClasses = new Set([...contract.values()].map((l) => l.page));
   const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const lineOf = (node) => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
-  const spec = { file, imports: [], calls: [], ids: [], hiders: [], tests: [] };
+  const spec = { file, imports: [], calls: [], elements: [], hiders: [], tests: [], machine: [] };
   const testNodes = [];
   const hooks = [];
 
+  /** The page class that "new LoginPage(page)" creates, or undefined. */
+  const pageOf = (node) => (node && ts.isNewExpression(node) && ts.isIdentifier(node.expression) && pageClasses.has(node.expression.text) ? node.expression.text : undefined);
+  const pageObjects = new Map();
+  (function find(node) {
+    if (ts.isVariableDeclaration(node) && pageOf(node.initializer)) {
+      if (!ts.isIdentifier(node.name)) spec.elements.push({ what: `parts taken out of ${pageOf(node.initializer)}`, line: lineOf(node) });
+      else pageObjects.set(node.name.text, new Set([...(pageObjects.get(node.name.text) ?? []), pageOf(node.initializer)]));
+    }
+    ts.forEachChild(node, find);
+  })(sf);
+
+  /** What loginPage.loginButton or new LoginPage(page).loginButton stands for: { what, name }, or null for any other code. */
+  const elementAt = (node) => {
+    if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) return null;
+    const owner = node.expression;
+    const pages = pageOf(owner) ? [pageOf(owner)] : ts.isIdentifier(owner) ? [...(pageObjects.get(owner.text) ?? [])] : [];
+    if (!pages.length) return null;
+    const property = ts.isPropertyAccessExpression(node) ? node.name.text : literal(node.argumentExpression) ?? '?';
+    // One variable name used for two page classes is ambiguous, so it stands for nothing.
+    return { what: `${pages.join(' or ')}.${property}`, name: pages.length === 1 ? elements.get(`${pages[0]}.${property}`) : undefined };
+  };
+
   const visit = (node) => {
+    if (ts.isIdentifier(node) && ['process', 'require', 'eval', 'globalThis', 'Function', 'fetch', 'XMLHttpRequest', 'WebSocket'].includes(node.text)) {
+      const owner = node.parent;
+      const isMember = (ts.isPropertyAccessExpression(owner) || ts.isPropertyAssignment(owner)) && owner.name === node;
+      if (!isMember) spec.machine.push({ name: node.text, line: lineOf(node) });
+    }
+    const reached = ts.isIdentifier(node) ? node.text
+      : ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : '';
+    if (reached === 'request' || reached === 'constructor') spec.machine.push({ name: reached, line: lineOf(node) });
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
       spec.imports.push({ from: node.moduleSpecifier.text, line: lineOf(node) });
     }
+    const element = elementAt(node);
+    if (element) spec.elements.push({ ...element, line: lineOf(node) });
     if (ts.isCallExpression(node)) {
       const names = chain(node.expression);
       const name = names.at(-1);
       const line = lineOf(node);
       if (node.expression.kind === ts.SyntaxKind.ImportKeyword) spec.imports.push({ from: String(literal(node.arguments[0]) ?? '?'), line });
       spec.calls.push({ name, line, args: node.arguments.map(literal) });
-      if (name === 'getByTestId') spec.ids.push({ id: literal(node.arguments[0]), line });
       if (names[0] === 'test') {
         if (names.some((n) => HIDERS.has(n))) spec.hiders.push({ what: names.join('.'), line });
         if (name === 'configure' && /\bretries\b/.test(node.getText(sf))) spec.hiders.push({ what: 'configure({ retries })', line });
@@ -77,10 +111,8 @@ export function parseSpec(file) {
       const found = new Set();
       const seen = new Set();
       const walk = (n) => {
-        if (ts.isCallExpression(n) && chain(n.expression).at(-1) === 'getByTestId') {
-          const id = literal(n.arguments[0]);
-          if (typeof id === 'string') found.add(id);
-        }
+        const name = elementAt(n)?.name;
+        if (name) found.add(name);
         if (ts.isIdentifier(n) && names.has(n.text) && !seen.has(n.text)) {
           seen.add(n.text);
           walk(names.get(n.text));

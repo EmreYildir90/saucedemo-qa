@@ -1,8 +1,13 @@
 import { expect, test } from '../fixtures';
+import { InventoryPage } from '../pages/InventoryPage';
+import { ProductList } from '../pages/ProductList';
 
 test('SD-SORT-01 [SORT-1] products start in A to Z order', async ({ shopper: page }) => {
-  await expect(page.getByTestId('active-option')).toHaveText('Name (A to Z)');
-  await expect(page.getByTestId('inventory-item-name')).toHaveText([
+  const inventoryPage = new InventoryPage(page);
+  const productList = new ProductList(page);
+
+  await expect(inventoryPage.activeOption).toHaveText('Name (A to Z)');
+  await expect(productList.inventoryItemName).toHaveText([
     'Sauce Labs Backpack',
     'Sauce Labs Bike Light',
     'Sauce Labs Bolt T-Shirt',
@@ -13,8 +18,11 @@ test('SD-SORT-01 [SORT-1] products start in A to Z order', async ({ shopper: pag
 });
 
 test('SD-SORT-02 [SORT-1] A to Z can be selected again', async ({ shopper: page }) => {
-  await page.getByTestId('product-sort-container').selectOption('za');
-  await expect(page.getByTestId('inventory-item-name')).toHaveText([
+  const inventoryPage = new InventoryPage(page);
+  const productList = new ProductList(page);
+
+  await inventoryPage.productSortContainer.selectOption('za');
+  await expect(productList.inventoryItemName).toHaveText([
     'Test.allTheThings() T-Shirt (Red)',
     'Sauce Labs Onesie',
     'Sauce Labs Fleece Jacket',
@@ -22,8 +30,8 @@ test('SD-SORT-02 [SORT-1] A to Z can be selected again', async ({ shopper: page 
     'Sauce Labs Bike Light',
     'Sauce Labs Backpack',
   ]);
-  await page.getByTestId('product-sort-container').selectOption('az');
-  await expect(page.getByTestId('inventory-item-name')).toHaveText([
+  await inventoryPage.productSortContainer.selectOption('az');
+  await expect(productList.inventoryItemName).toHaveText([
     'Sauce Labs Backpack',
     'Sauce Labs Bike Light',
     'Sauce Labs Bolt T-Shirt',
@@ -34,8 +42,11 @@ test('SD-SORT-02 [SORT-1] A to Z can be selected again', async ({ shopper: page 
 });
 
 test('SD-SORT-03 [SORT-2] Z to A reverses the names', async ({ shopper: page }) => {
-  await page.getByTestId('product-sort-container').selectOption('za');
-  await expect(page.getByTestId('inventory-item-name')).toHaveText([
+  const inventoryPage = new InventoryPage(page);
+  const productList = new ProductList(page);
+
+  await inventoryPage.productSortContainer.selectOption('za');
+  await expect(productList.inventoryItemName).toHaveText([
     'Test.allTheThings() T-Shirt (Red)',
     'Sauce Labs Onesie',
     'Sauce Labs Fleece Jacket',
@@ -46,18 +57,26 @@ test('SD-SORT-03 [SORT-2] Z to A reverses the names', async ({ shopper: page }) 
 });
 
 test('SD-SORT-04 [SORT-3] low to high sorts the prices upwards', async ({ shopper: page }) => {
-  await page.getByTestId('product-sort-container').selectOption('lohi');
-  await expect(page.getByTestId('inventory-item-price')).toHaveText(['$7.99', '$9.99', '$15.99', '$15.99', '$29.99', '$49.99']);
+  const inventoryPage = new InventoryPage(page);
+  const productList = new ProductList(page);
+
+  await inventoryPage.productSortContainer.selectOption('lohi');
+  await expect(productList.inventoryItemPrice).toHaveText(['$7.99', '$9.99', '$15.99', '$15.99', '$29.99', '$49.99']);
 });
 
 test('SD-SORT-05 [SORT-4] high to low sorts the prices downwards', async ({ shopper: page }) => {
-  await page.getByTestId('product-sort-container').selectOption('hilo');
-  await expect(page.getByTestId('inventory-item-price')).toHaveText(['$49.99', '$29.99', '$15.99', '$15.99', '$9.99', '$7.99']);
+  const inventoryPage = new InventoryPage(page);
+  const productList = new ProductList(page);
+
+  await inventoryPage.productSortContainer.selectOption('hilo');
+  await expect(productList.inventoryItemPrice).toHaveText(['$49.99', '$29.99', '$15.99', '$15.99', '$9.99', '$7.99']);
 });
 
 test('SD-SORT-06 [SORT-5] the control names the order in use', async ({ shopper: page }) => {
-  const sort = page.getByTestId('product-sort-container');
-  const active = page.getByTestId('active-option');
+  const inventoryPage = new InventoryPage(page);
+
+  const sort = inventoryPage.productSortContainer;
+  const active = inventoryPage.activeOption;
   await sort.selectOption('za');
   await expect(active).toHaveText('Name (Z to A)');
   await sort.selectOption('lohi');

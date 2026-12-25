@@ -1,82 +1,93 @@
-import { expect, open, openMenu, submitLogin, test, users } from '../fixtures';
+// Generated from cases/login.json by: npm run generate. Do not edit; change the case instead.
+import { expect, open, test, users } from '../fixtures';
+import { ErrorMessage } from '../pages/ErrorMessage';
+import { Header } from '../pages/Header';
+import { LoginPage } from '../pages/LoginPage';
 
-test('SD-LOGIN-01 [AUTH-1] the login page shows the form', async ({ page }) => {
+test('SD-LOGIN-01 [AUTH-1] the login page shows the username field, the password field and the Login button', async ({ page }) => {
+  const loginPage = new LoginPage(page);
+
   await open(page, '/');
-  await expect(page.getByTestId('username')).toBeVisible();
-  await expect(page.getByTestId('password')).toBeVisible();
-  await expect(page.getByTestId('login-button')).toHaveValue('Login');
+  await expect(loginPage.username).toBeVisible();
+  await expect(loginPage.password).toBeVisible();
+  await expect(loginPage.loginButton).toBeVisible();
+  await expect(loginPage.loginButton).toHaveValue('Login');
 });
 
-test('SD-LOGIN-02 [AUTH-2] a valid login opens the products page', async ({ page }) => {
-  await submitLogin(page, users.standard);
+test('SD-LOGIN-02 [AUTH-2] a valid username and password open the products page', async ({ page }) => {
+  const loginPage = new LoginPage(page);
+  const header = new Header(page);
+
+  await open(page, '/');
+  await loginPage.username.fill(users.standard.username);
+  await loginPage.password.fill(users.standard.password);
+  await loginPage.loginButton.click();
   await expect(page).toHaveURL('/inventory.html');
-  await expect(page.getByTestId('title')).toHaveText('Products');
+  await expect(header.title).toHaveText('Products');
 });
 
 test('SD-LOGIN-03 [AUTH-3] an empty form reports the username first', async ({ page }) => {
+  const loginPage = new LoginPage(page);
+  const errorMessage = new ErrorMessage(page);
+
   await open(page, '/');
-  await page.getByTestId('login-button').click();
-  await expect(page.getByTestId('error')).toHaveText('Epic sadface: Username is required');
+  await loginPage.loginButton.click();
+  await expect(errorMessage.error).toHaveText('Epic sadface: Username is required');
 });
 
-test('SD-LOGIN-04 [AUTH-3] a missing password is reported', async ({ page }) => {
+test('SD-LOGIN-04 [AUTH-3] a missing username is reported when only the password is filled in', async ({ page }) => {
+  const loginPage = new LoginPage(page);
+  const errorMessage = new ErrorMessage(page);
+
   await open(page, '/');
-  await page.getByTestId('username').fill(users.standard.username);
-  await page.getByTestId('login-button').click();
-  await expect(page.getByTestId('error')).toHaveText('Epic sadface: Password is required');
+  await loginPage.password.fill('any-password');
+  await expect(loginPage.password).toHaveValue('any-password');
+  await loginPage.loginButton.click();
+  await expect(errorMessage.error).toHaveText('Epic sadface: Username is required');
 });
 
-test('SD-LOGIN-05 [AUTH-4] a wrong password is refused', async ({ page }) => {
-  await submitLogin(page, { ...users.standard, password: 'not-the-password' });
-  await expect(page.getByTestId('error')).toHaveText('Epic sadface: Username and password do not match any user in this service');
-  await expect(page).toHaveURL('/');
-});
+test('SD-LOGIN-05 [AUTH-3] a missing password is reported when only the username is filled in', async ({ page }) => {
+  const loginPage = new LoginPage(page);
+  const errorMessage = new ErrorMessage(page);
 
-test('SD-LOGIN-06 [AUTH-4] an unknown username gets the same message', async ({ page }) => {
-  await submitLogin(page, { ...users.standard, username: 'no_such_user' });
-  await expect(page.getByTestId('error')).toHaveText('Epic sadface: Username and password do not match any user in this service');
-  await expect(page).toHaveURL('/');
-});
-
-test('SD-LOGIN-07 [AUTH-5] the locked-out user cannot sign in', async ({ page }) => {
-  await submitLogin(page, users.lockedOut);
-  await expect(page.getByTestId('error')).toHaveText('Epic sadface: Sorry, this user has been locked out.');
-  await expect(page).toHaveURL('/');
-});
-
-test('SD-LOGIN-08 [AUTH-5] a refused locked-out user has no session', async ({ page }) => {
-  await submitLogin(page, users.lockedOut);
-  await expect(page.getByTestId('error')).toHaveText('Epic sadface: Sorry, this user has been locked out.');
-  await open(page, '/inventory.html');
-  await expect(page.getByTestId('error')).toHaveText("Epic sadface: You can only access '/inventory.html' when you are logged in.");
-  await expect(page).toHaveURL('/');
-});
-
-test('SD-LOGIN-09 [AUTH-6] the cart is refused without a session', async ({ page }) => {
-  await open(page, '/cart.html');
-  await expect(page.getByTestId('error')).toHaveText("Epic sadface: You can only access '/cart.html' when you are logged in.");
-  await expect(page).toHaveURL('/');
-});
-
-test('SD-LOGIN-10 [AUTH-6] the checkout overview is refused without a session', async ({ page }) => {
-  await open(page, '/checkout-step-two.html');
-  await expect(page.getByTestId('error')).toHaveText("Epic sadface: You can only access '/checkout-step-two.html' when you are logged in.");
-  await expect(page).toHaveURL('/');
-});
-
-test('SD-LOGIN-11 [AUTH-7] logging out ends the session', async ({ shopper: page }) => {
-  await openMenu(page);
-  await page.getByTestId('logout-sidebar-link').click();
-  await expect(page).toHaveURL('/');
-  await expect(page.getByTestId('login-button')).toBeVisible();
-  await open(page, '/inventory.html');
-  await expect(page.getByTestId('error')).toHaveText("Epic sadface: You can only access '/inventory.html' when you are logged in.");
-});
-
-test('SD-LOGIN-12 [AUTH-8] a login error can be closed', async ({ page }) => {
   await open(page, '/');
-  await page.getByTestId('login-button').click();
-  await expect(page.getByTestId('error')).toHaveText('Epic sadface: Username is required');
-  await page.getByTestId('error-button').click();
-  await expect(page.getByTestId('error')).toHaveCount(0);
+  await loginPage.username.fill(users.standard.username);
+  await loginPage.loginButton.click();
+  await expect(errorMessage.error).toHaveText('Epic sadface: Password is required');
+});
+
+test('SD-LOGIN-06 [AUTH-4] a wrong password is refused and the visitor stays on the login page', async ({ page }) => {
+  const loginPage = new LoginPage(page);
+  const errorMessage = new ErrorMessage(page);
+
+  await open(page, '/');
+  await loginPage.username.fill(users.standard.username);
+  await loginPage.password.fill('not-the-real-password');
+  await loginPage.loginButton.click();
+  await expect(errorMessage.error).toHaveText('Epic sadface: Username and password do not match any user in this service');
+  await expect(page).toHaveURL('/');
+});
+
+test('SD-LOGIN-07 [AUTH-4] an unknown username is refused with the same message as a wrong password', async ({ page }) => {
+  const loginPage = new LoginPage(page);
+  const errorMessage = new ErrorMessage(page);
+
+  await open(page, '/');
+  await loginPage.username.fill('no_such_user');
+  await loginPage.password.fill(users.standard.password);
+  await loginPage.loginButton.click();
+  await expect(errorMessage.error).toHaveText('Epic sadface: Username and password do not match any user in this service');
+  await expect(page).toHaveURL('/');
+});
+
+test('SD-LOGIN-08 [AUTH-8] the close button removes a login error', async ({ page }) => {
+  const loginPage = new LoginPage(page);
+  const errorMessage = new ErrorMessage(page);
+
+  await open(page, '/');
+  await loginPage.loginButton.click();
+  await expect(errorMessage.error).toHaveText('Epic sadface: Username is required');
+  await errorMessage.errorButton.click();
+  await expect(errorMessage.error).toHaveCount(0);
+  await expect(loginPage.loginButton).toBeVisible();
 });

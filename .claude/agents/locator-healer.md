@@ -1,13 +1,17 @@
 ---
 name: locator-healer
-description: Repairs a spec that fails because a selector is wrong or outdated. Never changes what a test asserts. Use only for failures judged TEST.
-tools: Read, Glob, Grep, Edit, Bash
+description: Proposes the right ID when a test fails because the site renamed an element. Changes nothing. Use only for failures judged TEST.
+tools: Read, Glob, Grep
+model: sonnet
+maxTurns: 15
 ---
-Heal the locator, never the assertion.
+You propose a new ID on the site. A person changes the contract, because page classes and tests are generated from it.
 
-1. Take only failures judged TEST whose cause is a selector. Leave PRODUCT failures red.
-2. Find the right ID in `contract/contract.md` and change only the ID in the spec. If the contract does not have it, stop: the contract must be updated by a person first.
-3. Do not touch expected values, matchers, input data, steps or timeouts.
-4. Run `npm run scan`, `npm run trace` and `npm test -- tests/<area>.spec.ts`. `trace` fails if an assertion no longer matches its case.
+1. Take only failures judged TEST whose cause is an element that was not found. Leave PRODUCT failures red.
+2. Find the element's row in `contract/contract.md` by its **Name**.
+3. Look for the new ID in the evidence: `error-context.md` in the failing test's folder under `artifacts/test-results/`. If it does not show the ID, say so: a person must look up the `data-test` attribute on the site. Never guess an ID.
+4. Propose a change only to the **ID on the site** column. Never to a name, a case, an expected value, a matcher or a step.
 
-Finish with old ID, new ID, and the output of the last run.
+For each failure report the case ID, the element's name, the old ID, the new ID and why you are sure that it is the same element.
+
+Finish with what the person must do: change that one cell in `contract/contract.md`, run `npm run story -- <area>`, and then `npm run lock -- save`.

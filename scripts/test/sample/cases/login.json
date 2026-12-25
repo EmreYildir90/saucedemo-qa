@@ -1,0 +1,351 @@
+[
+  {
+    "id": "SD-LOGIN-01",
+    "area": "login",
+    "rule": "AUTH-1",
+    "title": "The login page shows the form",
+    "given": [
+      "A visitor who is not signed in"
+    ],
+    "steps": [
+      "Open /"
+    ],
+    "expected": [
+      {
+        "testId": "username",
+        "assert": "toBeVisible",
+        "value": null
+      },
+      {
+        "testId": "password",
+        "assert": "toBeVisible",
+        "value": null
+      },
+      {
+        "testId": "login-button",
+        "assert": "toHaveValue",
+        "value": "Login"
+      }
+    ],
+    "testIds": [
+      "login-button",
+      "password",
+      "username"
+    ]
+  },
+  {
+    "id": "SD-LOGIN-02",
+    "area": "login",
+    "rule": "AUTH-2",
+    "title": "A valid login opens the products page",
+    "given": [
+      "A visitor who is not signed in"
+    ],
+    "steps": [
+      "Sign in as standard_user"
+    ],
+    "expected": [
+      {
+        "testId": null,
+        "assert": "toHaveURL",
+        "value": "/inventory.html"
+      },
+      {
+        "testId": "title",
+        "assert": "toHaveText",
+        "value": "Products"
+      }
+    ],
+    "testIds": [
+      "title"
+    ]
+  },
+  {
+    "id": "SD-LOGIN-03",
+    "area": "login",
+    "rule": "AUTH-3",
+    "title": "An empty form reports the username first",
+    "given": [
+      "A visitor who is not signed in"
+    ],
+    "steps": [
+      "Open /",
+      "Click login-button"
+    ],
+    "expected": [
+      {
+        "testId": "error",
+        "assert": "toHaveText",
+        "value": "Epic sadface: Username is required"
+      }
+    ],
+    "testIds": [
+      "error",
+      "login-button"
+    ]
+  },
+  {
+    "id": "SD-LOGIN-04",
+    "area": "login",
+    "rule": "AUTH-3",
+    "title": "A missing password is reported",
+    "given": [
+      "A visitor who is not signed in"
+    ],
+    "steps": [
+      "Open /",
+      "Type standard_user into username",
+      "Click login-button"
+    ],
+    "expected": [
+      {
+        "testId": "error",
+        "assert": "toHaveText",
+        "value": "Epic sadface: Password is required"
+      }
+    ],
+    "testIds": [
+      "error",
+      "login-button",
+      "username"
+    ]
+  },
+  {
+    "id": "SD-LOGIN-05",
+    "area": "login",
+    "rule": "AUTH-4",
+    "title": "A wrong password is refused",
+    "given": [
+      "A visitor who is not signed in"
+    ],
+    "steps": [
+      "Sign in as standard_user with the password \"not-the-password\""
+    ],
+    "expected": [
+      {
+        "testId": "error",
+        "assert": "toHaveText",
+        "value": "Epic sadface: Username and password do not match any user in this service"
+      },
+      {
+        "testId": null,
+        "assert": "toHaveURL",
+        "value": "/"
+      }
+    ],
+    "testIds": [
+      "error"
+    ]
+  },
+  {
+    "id": "SD-LOGIN-06",
+    "area": "login",
+    "rule": "AUTH-4",
+    "title": "An unknown username gets the same message",
+    "given": [
+      "A visitor who is not signed in"
+    ],
+    "steps": [
+      "Sign in as \"no_such_user\" with the valid password"
+    ],
+    "expected": [
+      {
+        "testId": "error",
+        "assert": "toHaveText",
+        "value": "Epic sadface: Username and password do not match any user in this service"
+      },
+      {
+        "testId": null,
+        "assert": "toHaveURL",
+        "value": "/"
+      }
+    ],
+    "testIds": [
+      "error"
+    ]
+  },
+  {
+    "id": "SD-LOGIN-07",
+    "area": "login",
+    "rule": "AUTH-5",
+    "title": "locked_out_user cannot sign in",
+    "given": [
+      "A visitor who is not signed in"
+    ],
+    "steps": [
+      "Sign in as locked_out_user with the valid password"
+    ],
+    "expected": [
+      {
+        "testId": "error",
+        "assert": "toHaveText",
+        "value": "Epic sadface: Sorry, this user has been locked out."
+      },
+      {
+        "testId": null,
+        "assert": "toHaveURL",
+        "value": "/"
+      }
+    ],
+    "testIds": [
+      "error"
+    ]
+  },
+  {
+    "id": "SD-LOGIN-08",
+    "area": "login",
+    "rule": "AUTH-5",
+    "title": "A refused locked_out_user has no session",
+    "given": [
+      "A visitor who is not signed in"
+    ],
+    "steps": [
+      "Sign in as locked_out_user with the valid password",
+      "Wait for the locked-out message",
+      "Open /inventory.html"
+    ],
+    "expected": [
+      {
+        "testId": "error",
+        "assert": "toHaveText",
+        "value": "Epic sadface: Sorry, this user has been locked out."
+      },
+      {
+        "testId": "error",
+        "assert": "toHaveText",
+        "value": "Epic sadface: You can only access '/inventory.html' when you are logged in."
+      },
+      {
+        "testId": null,
+        "assert": "toHaveURL",
+        "value": "/"
+      }
+    ],
+    "testIds": [
+      "error"
+    ]
+  },
+  {
+    "id": "SD-LOGIN-09",
+    "area": "login",
+    "rule": "AUTH-6",
+    "title": "The cart is refused without a session",
+    "given": [
+      "A visitor who is not signed in"
+    ],
+    "steps": [
+      "Open /cart.html"
+    ],
+    "expected": [
+      {
+        "testId": "error",
+        "assert": "toHaveText",
+        "value": "Epic sadface: You can only access '/cart.html' when you are logged in."
+      },
+      {
+        "testId": null,
+        "assert": "toHaveURL",
+        "value": "/"
+      }
+    ],
+    "testIds": [
+      "error"
+    ]
+  },
+  {
+    "id": "SD-LOGIN-10",
+    "area": "login",
+    "rule": "AUTH-6",
+    "title": "The checkout overview is refused without a session",
+    "given": [
+      "A visitor who is not signed in"
+    ],
+    "steps": [
+      "Open /checkout-step-two.html"
+    ],
+    "expected": [
+      {
+        "testId": "error",
+        "assert": "toHaveText",
+        "value": "Epic sadface: You can only access '/checkout-step-two.html' when you are logged in."
+      },
+      {
+        "testId": null,
+        "assert": "toHaveURL",
+        "value": "/"
+      }
+    ],
+    "testIds": [
+      "error"
+    ]
+  },
+  {
+    "id": "SD-LOGIN-11",
+    "area": "login",
+    "rule": "AUTH-7",
+    "title": "Logging out ends the session",
+    "given": [
+      "standard_user is signed in with an empty cart (fixture: shopper)"
+    ],
+    "steps": [
+      "Open the side menu",
+      "Click logout-sidebar-link",
+      "Wait for the login page",
+      "Open /inventory.html"
+    ],
+    "expected": [
+      {
+        "testId": null,
+        "assert": "toHaveURL",
+        "value": "/"
+      },
+      {
+        "testId": "login-button",
+        "assert": "toBeVisible",
+        "value": null
+      },
+      {
+        "testId": "error",
+        "assert": "toHaveText",
+        "value": "Epic sadface: You can only access '/inventory.html' when you are logged in."
+      }
+    ],
+    "testIds": [
+      "error",
+      "login-button",
+      "logout-sidebar-link"
+    ]
+  },
+  {
+    "id": "SD-LOGIN-12",
+    "area": "login",
+    "rule": "AUTH-8",
+    "title": "A login error can be closed",
+    "given": [
+      "A visitor who is not signed in"
+    ],
+    "steps": [
+      "Open /",
+      "Click login-button",
+      "Wait for the error",
+      "Click error-button"
+    ],
+    "expected": [
+      {
+        "testId": "error",
+        "assert": "toHaveText",
+        "value": "Epic sadface: Username is required"
+      },
+      {
+        "testId": "error",
+        "assert": "toHaveCount",
+        "value": 0
+      }
+    ],
+    "testIds": [
+      "error",
+      "error-button",
+      "login-button"
+    ]
+  }
+]

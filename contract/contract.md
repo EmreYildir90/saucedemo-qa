@@ -3,10 +3,12 @@
 Every row was read from a `data-test` attribute on the live site, https://www.saucedemo.com, on 2026-12-24, signed in as `standard_user`. Nothing here was guessed.
 
 ## How to use it
-- Specs select with `page.getByTestId('<id>')` and an ID from the tables below. `playwright.config.ts` maps `getByTestId` to `data-test`.
-- If an ID is not listed, it does not exist for this framework. Report the gap; do not invent an ID or fall back to CSS, XPath, text or role.
-- For a repeated ID, narrow by content: `page.getByTestId('inventory-item').filter({ hasText: 'Sauce Labs Onesie' })`.
-- `npm run scan` fails on any ID that is not in this file. IDs are matched exactly, including the odd ones such as `add-to-cart-test.allthethings()-t-shirt-(red)`.
+- Each row is one element, and this is the only place that knows its ID on the site.
+- **Name** is what cases use, as in `"testId": "login-button"`. It never changes.
+- **ID on the site** is the value of the `data-test` attribute. When the site renames an element, a person changes this column in its one row and runs `npm run generate`. No case and no test changes.
+- Each section below becomes a page class in `pages/`, written by `npm run generate`. Tests use the class: `loginPage.loginButton`.
+- If an element is not listed, it does not exist for this framework. Report the gap; do not invent a name or fall back to CSS, XPath, text or role.
+- For a repeated element, narrow by content: `productList.inventoryItem.filter({ hasText: 'Sauce Labs Onesie' })`.
 
 ## Things to know
 - `open-menu` is an icon under a transparent button. Use `openMenu(page)` from `fixtures.ts` instead of clicking it.
@@ -15,192 +17,175 @@ Every row was read from a `data-test` attribute on the live site, https://www.sa
 - A product button changes its ID: `add-to-cart-<product>` becomes `remove-<product>` once the product is in the cart.
 - The Dynamic Catalog and About pages were not visited, so their selectors are not covered.
 
-## On every signed-in page
+## Header: the top of every signed-in page
 
-| ID | Element | Occurs |
-|---|---|---|
-| `header-container` | header | single |
-| `primary-header` | div | single |
-| `open-menu` | img | single |
-| `inventory-sidebar-link` | a | single |
-| `dynamic-catalog-sidebar-link` | a | single |
-| `about-sidebar-link` | a | single |
-| `logout-sidebar-link` | a | single |
-| `reset-sidebar-link` | a | single |
-| `close-menu` | img | single |
-| `shopping-cart-link` | a | single |
-| `secondary-header` | div | single |
-| `footer` | footer | single |
-| `social-x` | a | single |
-| `social-facebook` | a | single |
-| `social-linkedin` | a | single |
-| `footer-copy` | div | single |
+| Name | ID on the site | Element | Found on |
+|---|---|---|---|
+| `header-container` | `header-container` | header | every signed-in page |
+| `primary-header` | `primary-header` | div | every signed-in page |
+| `open-menu` | `open-menu` | img | every signed-in page |
+| `shopping-cart-link` | `shopping-cart-link` | a | every signed-in page |
+| `secondary-header` | `secondary-header` | div | every signed-in page |
+| `shopping-cart-badge` | `shopping-cart-badge` | span | inventory, product, cart, checkout info, checkout overview |
+| `title` | `title` | span | inventory, cart, checkout info, checkout overview, checkout complete |
 
-## Login `/`
+## SideMenu: the menu behind the menu icon
 
-| ID | Element | Occurs |
-|---|---|---|
-| `error` | h3 | single |
-| `error-button` | button | single |
-| `login-button` | input | single |
-| `login-container` | div | single |
-| `login-credentials` | div | single |
-| `login-credentials-container` | div | single |
-| `login-password` | div | single |
-| `password` | input | single |
-| `username` | input | single |
+| Name | ID on the site | Element | Found on |
+|---|---|---|---|
+| `inventory-sidebar-link` | `inventory-sidebar-link` | a | every signed-in page |
+| `dynamic-catalog-sidebar-link` | `dynamic-catalog-sidebar-link` | a | every signed-in page |
+| `about-sidebar-link` | `about-sidebar-link` | a | every signed-in page |
+| `logout-sidebar-link` | `logout-sidebar-link` | a | every signed-in page |
+| `reset-sidebar-link` | `reset-sidebar-link` | a | every signed-in page |
+| `close-menu` | `close-menu` | img | every signed-in page |
 
-## Inventory `/inventory.html`
+## Footer: the bottom of every signed-in page
 
-| ID | Element | Occurs |
-|---|---|---|
-| `active-option` | span | single |
-| `add-to-cart-sauce-labs-backpack` | button | single |
-| `add-to-cart-sauce-labs-bike-light` | button | single |
-| `add-to-cart-sauce-labs-bolt-t-shirt` | button | single |
-| `add-to-cart-sauce-labs-fleece-jacket` | button | single |
-| `add-to-cart-sauce-labs-onesie` | button | single |
-| `add-to-cart-test.allthethings()-t-shirt-(red)` | button | single |
-| `inventory-container` | div | single |
-| `inventory-item` | div | repeated (up to 6) |
-| `inventory-item-desc` | div | repeated (up to 6) |
-| `inventory-item-description` | div | repeated (up to 6) |
-| `inventory-item-name` | div | repeated (up to 6) |
-| `inventory-item-price` | div | repeated (up to 6) |
-| `inventory-item-sauce-labs-backpack-img` | img | single |
-| `inventory-item-sauce-labs-bike-light-img` | img | single |
-| `inventory-item-sauce-labs-bolt-t-shirt-img` | img | single |
-| `inventory-item-sauce-labs-fleece-jacket-img` | img | single |
-| `inventory-item-sauce-labs-onesie-img` | img | single |
-| `inventory-item-test.allthethings()-t-shirt-(red)-img` | img | single |
-| `inventory-list` | div | single |
-| `item-0-img-link` | a | single |
-| `item-0-title-link` | a | single |
-| `item-1-img-link` | a | single |
-| `item-1-title-link` | a | single |
-| `item-2-img-link` | a | single |
-| `item-2-title-link` | a | single |
-| `item-3-img-link` | a | single |
-| `item-3-title-link` | a | single |
-| `item-4-img-link` | a | single |
-| `item-4-title-link` | a | single |
-| `item-5-img-link` | a | single |
-| `item-5-title-link` | a | single |
-| `product-sort-container` | select | single |
-| `remove-sauce-labs-backpack` | button | single |
-| `remove-sauce-labs-bike-light` | button | single |
-| `remove-sauce-labs-bolt-t-shirt` | button | single |
-| `remove-sauce-labs-fleece-jacket` | button | single |
-| `remove-sauce-labs-onesie` | button | single |
-| `remove-test.allthethings()-t-shirt-(red)` | button | single |
-| `shopping-cart-badge` | span | single |
-| `title` | span | single |
+| Name | ID on the site | Element | Found on |
+|---|---|---|---|
+| `footer` | `footer` | footer | every signed-in page |
+| `social-x` | `social-x` | a | every signed-in page |
+| `social-facebook` | `social-facebook` | a | every signed-in page |
+| `social-linkedin` | `social-linkedin` | a | every signed-in page |
+| `footer-copy` | `footer-copy` | div | every signed-in page |
 
-## Product detail `/inventory-item.html?id=<0-5>`
+## ErrorMessage: the message above a form that was refused
 
-| ID | Element | Occurs |
-|---|---|---|
-| `add-to-cart` | button | single |
-| `back-to-products` | button | single |
-| `inventory-container` | div | single |
-| `inventory-item` | div | single |
-| `inventory-item-desc` | div | single |
-| `inventory-item-name` | div | single |
-| `inventory-item-price` | div | single |
-| `item-sauce-labs-backpack-img` | img | single |
-| `item-sauce-labs-bike-light-img` | img | single |
-| `item-sauce-labs-bolt-t-shirt-img` | img | single |
-| `item-sauce-labs-fleece-jacket-img` | img | single |
-| `item-sauce-labs-onesie-img` | img | single |
-| `item-test.allthethings()-t-shirt-(red)-img` | img | single |
-| `remove` | button | single |
-| `shopping-cart-badge` | span | single |
+| Name | ID on the site | Element | Found on |
+|---|---|---|---|
+| `error` | `error` | h3 | login, checkout info |
+| `error-button` | `error-button` | button | login, checkout info |
 
-## Cart `/cart.html`
+## ProductList: products, wherever they are shown
 
-| ID | Element | Occurs |
-|---|---|---|
-| `cart-contents-container` | div | single |
-| `cart-desc-label` | div | single |
-| `cart-list` | div | single |
-| `cart-quantity-label` | div | single |
-| `checkout` | button | single |
-| `continue-shopping` | button | single |
-| `inventory-item` | div | repeated (up to 6) |
-| `inventory-item-desc` | div | repeated (up to 6) |
-| `inventory-item-name` | div | repeated (up to 6) |
-| `inventory-item-price` | div | repeated (up to 6) |
-| `item-0-title-link` | a | single |
-| `item-1-title-link` | a | single |
-| `item-2-title-link` | a | single |
-| `item-3-title-link` | a | single |
-| `item-4-title-link` | a | single |
-| `item-5-title-link` | a | single |
-| `item-quantity` | div | repeated (up to 6) |
-| `remove-sauce-labs-backpack` | button | single |
-| `remove-sauce-labs-bike-light` | button | single |
-| `remove-sauce-labs-bolt-t-shirt` | button | single |
-| `remove-sauce-labs-fleece-jacket` | button | single |
-| `remove-sauce-labs-onesie` | button | single |
-| `remove-test.allthethings()-t-shirt-(red)` | button | single |
-| `shopping-cart-badge` | span | single |
-| `title` | span | single |
+| Name | ID on the site | Element | Found on |
+|---|---|---|---|
+| `inventory-container` | `inventory-container` | div | inventory, product |
+| `inventory-item` | `inventory-item` | div | inventory (up to 6), product, cart (up to 6), checkout overview (up to 6) |
+| `inventory-item-desc` | `inventory-item-desc` | div | inventory (up to 6), product, cart (up to 6), checkout overview (up to 6) |
+| `inventory-item-name` | `inventory-item-name` | div | inventory (up to 6), product, cart (up to 6), checkout overview (up to 6) |
+| `inventory-item-price` | `inventory-item-price` | div | inventory (up to 6), product, cart (up to 6), checkout overview (up to 6) |
+| `item-0-title-link` | `item-0-title-link` | a | inventory, cart, checkout overview |
+| `item-1-title-link` | `item-1-title-link` | a | inventory, cart, checkout overview |
+| `item-2-title-link` | `item-2-title-link` | a | inventory, cart, checkout overview |
+| `item-3-title-link` | `item-3-title-link` | a | inventory, cart, checkout overview |
+| `item-4-title-link` | `item-4-title-link` | a | inventory, cart, checkout overview |
+| `item-5-title-link` | `item-5-title-link` | a | inventory, cart, checkout overview |
+| `remove-sauce-labs-backpack` | `remove-sauce-labs-backpack` | button | inventory, cart |
+| `remove-sauce-labs-bike-light` | `remove-sauce-labs-bike-light` | button | inventory, cart |
+| `remove-sauce-labs-bolt-t-shirt` | `remove-sauce-labs-bolt-t-shirt` | button | inventory, cart |
+| `remove-sauce-labs-fleece-jacket` | `remove-sauce-labs-fleece-jacket` | button | inventory, cart |
+| `remove-sauce-labs-onesie` | `remove-sauce-labs-onesie` | button | inventory, cart |
+| `remove-test.allthethings()-t-shirt-(red)` | `remove-test.allthethings()-t-shirt-(red)` | button | inventory, cart |
 
-## Checkout step one `/checkout-step-one.html`
+## CartList: the table of products in the cart and in the checkout overview
 
-| ID | Element | Occurs |
-|---|---|---|
-| `cancel` | button | single |
-| `checkout-info-container` | div | single |
-| `continue` | input | single |
-| `error` | h3 | single |
-| `error-button` | button | single |
-| `firstName` | input | single |
-| `lastName` | input | single |
-| `postalCode` | input | single |
-| `shopping-cart-badge` | span | single |
-| `title` | span | single |
+| Name | ID on the site | Element | Found on |
+|---|---|---|---|
+| `cart-desc-label` | `cart-desc-label` | div | cart, checkout overview |
+| `cart-list` | `cart-list` | div | cart, checkout overview |
+| `cart-quantity-label` | `cart-quantity-label` | div | cart, checkout overview |
+| `item-quantity` | `item-quantity` | div | cart (up to 6), checkout overview (up to 6) |
 
-## Checkout overview `/checkout-step-two.html`
+## SharedButtons: buttons that appear on more than one page
 
-| ID | Element | Occurs |
-|---|---|---|
-| `cancel` | button | single |
-| `cart-desc-label` | div | single |
-| `cart-list` | div | single |
-| `cart-quantity-label` | div | single |
-| `checkout-summary-container` | div | single |
-| `finish` | button | single |
-| `inventory-item` | div | repeated (up to 6) |
-| `inventory-item-desc` | div | repeated (up to 6) |
-| `inventory-item-name` | div | repeated (up to 6) |
-| `inventory-item-price` | div | repeated (up to 6) |
-| `item-0-title-link` | a | single |
-| `item-1-title-link` | a | single |
-| `item-2-title-link` | a | single |
-| `item-3-title-link` | a | single |
-| `item-4-title-link` | a | single |
-| `item-5-title-link` | a | single |
-| `item-quantity` | div | repeated (up to 6) |
-| `payment-info-label` | div | single |
-| `payment-info-value` | div | single |
-| `shipping-info-label` | div | single |
-| `shipping-info-value` | div | single |
-| `shopping-cart-badge` | span | single |
-| `subtotal-label` | div | single |
-| `tax-label` | div | single |
-| `title` | span | single |
-| `total-info-label` | div | single |
-| `total-label` | div | single |
+| Name | ID on the site | Element | Found on |
+|---|---|---|---|
+| `back-to-products` | `back-to-products` | button | product, checkout complete |
+| `cancel` | `cancel` | button | checkout info, checkout overview |
 
-## Checkout complete `/checkout-complete.html`
+## LoginPage: `/`
 
-| ID | Element | Occurs |
-|---|---|---|
-| `back-to-products` | button | single |
-| `checkout-complete-container` | div | single |
-| `complete-header` | h2 | single |
-| `complete-text` | div | single |
-| `generate-pdf-order` | button | single |
-| `pony-express` | img | single |
-| `title` | span | single |
+| Name | ID on the site | Element | Found on |
+|---|---|---|---|
+| `login-button` | `login-button` | input | login |
+| `login-container` | `login-container` | div | login |
+| `login-credentials` | `login-credentials` | div | login |
+| `login-credentials-container` | `login-credentials-container` | div | login |
+| `login-password` | `login-password` | div | login |
+| `password` | `password` | input | login |
+| `username` | `username` | input | login |
+
+## InventoryPage: `/inventory.html`
+
+| Name | ID on the site | Element | Found on |
+|---|---|---|---|
+| `active-option` | `active-option` | span | inventory |
+| `add-to-cart-sauce-labs-backpack` | `add-to-cart-sauce-labs-backpack` | button | inventory |
+| `add-to-cart-sauce-labs-bike-light` | `add-to-cart-sauce-labs-bike-light` | button | inventory |
+| `add-to-cart-sauce-labs-bolt-t-shirt` | `add-to-cart-sauce-labs-bolt-t-shirt` | button | inventory |
+| `add-to-cart-sauce-labs-fleece-jacket` | `add-to-cart-sauce-labs-fleece-jacket` | button | inventory |
+| `add-to-cart-sauce-labs-onesie` | `add-to-cart-sauce-labs-onesie` | button | inventory |
+| `add-to-cart-test.allthethings()-t-shirt-(red)` | `add-to-cart-test.allthethings()-t-shirt-(red)` | button | inventory |
+| `inventory-item-description` | `inventory-item-description` | div | inventory (up to 6) |
+| `inventory-item-sauce-labs-backpack-img` | `inventory-item-sauce-labs-backpack-img` | img | inventory |
+| `inventory-item-sauce-labs-bike-light-img` | `inventory-item-sauce-labs-bike-light-img` | img | inventory |
+| `inventory-item-sauce-labs-bolt-t-shirt-img` | `inventory-item-sauce-labs-bolt-t-shirt-img` | img | inventory |
+| `inventory-item-sauce-labs-fleece-jacket-img` | `inventory-item-sauce-labs-fleece-jacket-img` | img | inventory |
+| `inventory-item-sauce-labs-onesie-img` | `inventory-item-sauce-labs-onesie-img` | img | inventory |
+| `inventory-item-test.allthethings()-t-shirt-(red)-img` | `inventory-item-test.allthethings()-t-shirt-(red)-img` | img | inventory |
+| `inventory-list` | `inventory-list` | div | inventory |
+| `item-0-img-link` | `item-0-img-link` | a | inventory |
+| `item-1-img-link` | `item-1-img-link` | a | inventory |
+| `item-2-img-link` | `item-2-img-link` | a | inventory |
+| `item-3-img-link` | `item-3-img-link` | a | inventory |
+| `item-4-img-link` | `item-4-img-link` | a | inventory |
+| `item-5-img-link` | `item-5-img-link` | a | inventory |
+| `product-sort-container` | `product-sort-container` | select | inventory |
+
+## ProductPage: `/inventory-item.html?id=<0-5>`
+
+| Name | ID on the site | Element | Found on |
+|---|---|---|---|
+| `add-to-cart` | `add-to-cart` | button | product |
+| `item-sauce-labs-backpack-img` | `item-sauce-labs-backpack-img` | img | product |
+| `item-sauce-labs-bike-light-img` | `item-sauce-labs-bike-light-img` | img | product |
+| `item-sauce-labs-bolt-t-shirt-img` | `item-sauce-labs-bolt-t-shirt-img` | img | product |
+| `item-sauce-labs-fleece-jacket-img` | `item-sauce-labs-fleece-jacket-img` | img | product |
+| `item-sauce-labs-onesie-img` | `item-sauce-labs-onesie-img` | img | product |
+| `item-test.allthethings()-t-shirt-(red)-img` | `item-test.allthethings()-t-shirt-(red)-img` | img | product |
+| `remove` | `remove` | button | product |
+
+## CartPage: `/cart.html`
+
+| Name | ID on the site | Element | Found on |
+|---|---|---|---|
+| `cart-contents-container` | `cart-contents-container` | div | cart |
+| `checkout` | `checkout` | button | cart |
+| `continue-shopping` | `continue-shopping` | button | cart |
+
+## CheckoutInfoPage: `/checkout-step-one.html`
+
+| Name | ID on the site | Element | Found on |
+|---|---|---|---|
+| `checkout-info-container` | `checkout-info-container` | div | checkout info |
+| `continue` | `continue` | input | checkout info |
+| `firstName` | `firstName` | input | checkout info |
+| `lastName` | `lastName` | input | checkout info |
+| `postalCode` | `postalCode` | input | checkout info |
+
+## CheckoutOverviewPage: `/checkout-step-two.html`
+
+| Name | ID on the site | Element | Found on |
+|---|---|---|---|
+| `checkout-summary-container` | `checkout-summary-container` | div | checkout overview |
+| `finish` | `finish` | button | checkout overview |
+| `payment-info-label` | `payment-info-label` | div | checkout overview |
+| `payment-info-value` | `payment-info-value` | div | checkout overview |
+| `shipping-info-label` | `shipping-info-label` | div | checkout overview |
+| `shipping-info-value` | `shipping-info-value` | div | checkout overview |
+| `subtotal-label` | `subtotal-label` | div | checkout overview |
+| `tax-label` | `tax-label` | div | checkout overview |
+| `total-info-label` | `total-info-label` | div | checkout overview |
+| `total-label` | `total-label` | div | checkout overview |
+
+## CheckoutCompletePage: `/checkout-complete.html`
+
+| Name | ID on the site | Element | Found on |
+|---|---|---|---|
+| `checkout-complete-container` | `checkout-complete-container` | div | checkout complete |
+| `complete-header` | `complete-header` | h2 | checkout complete |
+| `complete-text` | `complete-text` | div | checkout complete |
+| `generate-pdf-order` | `generate-pdf-order` | button | checkout complete |
+| `pony-express` | `pony-express` | img | checkout complete |
